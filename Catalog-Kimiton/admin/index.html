@@ -387,6 +387,9 @@
 
       // One commit with every changed file, so the site rebuilds once
       async function saveToGitHub() {
+        if (!state.products.length && !state.categories.length) {
+          throw new Error('Nothing loaded yet, reload the page first · البيانات لم تُحمّل، حدّث الصفحة');
+        }
         const files = [];
         for (const p of state.products) {
           for (const img of p.images || []) {
