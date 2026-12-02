@@ -5,17 +5,633 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#202b2e">
-  <title>Kimiton | Catalog Dashboard</title>
+  <title>Kimiton | Catalog Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root { --brand-dark: #202b2e; --brand-green: #117a42; --brand-light: #6fd39a; }
-    body { margin: 0; background: #eef2f0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-    .kd-bar { background: var(--brand-dark); color: #fff; padding: 12px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-    .kd-bar img { height: 40px; width: auto; background: #fff; border-radius: 8px; padding: 4px 10px; box-sizing: content-box; }
-    .kd-bar span { color: var(--brand-light); font-size: 15px; }
+    :root {
+      --ink: #1d2528;
+      --ink-2: #4a5557;
+      --muted: #7a8587;
+      --line: #e2e8e6;
+      --bg: #f3f6f5;
+      --panel: #ffffff;
+      --brand: #202b2e;
+      --brand-2: #2c3a3e;
+      --green: #117a42;
+      --green-soft: #e6f4ec;
+      --green-2: #6fd39a;
+      --danger: #b42318;
+      --danger-soft: #fdecea;
+      --radius: 12px;
+      --shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 16px rgba(16,24,40,.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) { --ink:#e8eeec; --ink-2:#b9c4c1; --muted:#8c9896; --line:#2b3538; --bg:#121819; --panel:#1a2224; --green-soft:#17301f; --danger-soft:#3a1d1a; }
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif; font-size: 14px; line-height: 1.5; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    img { display: block; max-width: 100%; }
+
+    /* Layout */
+    .app { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+    .sidebar { background: var(--brand); color: #e8eeec; padding: 20px 14px; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; height: 100vh; }
+    .sidebar .logo { background: #fff; border-radius: 10px; padding: 8px 12px; width: 100%; margin-bottom: 18px; }
+    .sidebar .logo img { width: 100%; height: auto; }
+    .nav-btn { display: flex; align-items: center; gap: 10px; background: transparent; border: 0; padding: 10px 12px; border-radius: 8px; color: #c9d4d1; text-align: start; width: 100%; }
+    .nav-btn:hover { background: var(--brand-2); color: #fff; }
+    .nav-btn[aria-current="page"] { background: var(--green); color: #fff; }
+    .nav-btn .count { margin-inline-start: auto; font-size: 12px; background: rgba(255,255,255,.12); padding: 1px 8px; border-radius: 99px; }
+    .sidebar .foot { margin-top: auto; font-size: 12px; color: #93a19e; padding: 8px 12px; }
+
+    .main { min-width: 0; }
+    .topbar { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); padding: 14px 28px; display: flex; align-items: center; gap: 14px; }
+    .topbar h1 { margin: 0; font-size: 20px; font-weight: 700; }
+    .topbar .sub { color: var(--muted); font-size: 13px; }
+    .topbar .spacer { flex: 1; }
+    .status { font-size: 13px; color: var(--muted); }
+    .status.dirty { color: #a15c00; font-weight: 600; }
+
+    .content { padding: 24px 28px 60px; }
+
+    /* Buttons */
+    .btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--panel); padding: 9px 14px; border-radius: 9px; font-weight: 600; transition: background .15s, border-color .15s; white-space: nowrap; }
+    .btn:hover { border-color: #c5cfcc; }
+    .btn.primary { background: var(--green); border-color: var(--green); color: #fff; }
+    .btn.primary:hover { filter: brightness(1.06); }
+    .btn.primary:disabled { opacity: .45; cursor: not-allowed; }
+    .btn.ghost { background: transparent; border-color: transparent; color: var(--ink-2); }
+    .btn.danger { color: var(--danger); }
+    .btn.sm { padding: 6px 10px; font-size: 13px; }
+    .btn:focus-visible, .nav-btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .chip:focus-visible, .tab:focus-visible { outline: 3px solid color-mix(in srgb, var(--green) 40%, transparent); outline-offset: 1px; }
+
+    /* Toolbar */
+    .toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+    .search { flex: 1; min-width: 220px; position: relative; }
+    .search input { width: 100%; padding: 10px 14px 10px 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }
+    .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .chip { border: 1px solid var(--line); background: var(--panel); padding: 6px 12px; border-radius: 99px; font-size: 13px; color: var(--ink-2); }
+    .chip[aria-pressed="true"] { background: var(--green-soft); border-color: var(--green); color: var(--green); font-weight: 600; }
+    .chip .n { color: var(--muted); margin-inline-start: 4px; }
+
+    /* Table */
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px 16px; text-align: start; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; background: color-mix(in srgb, var(--panel) 92%, var(--bg)); }
+    tr:last-child td { border-bottom: 0; }
+    tbody tr { cursor: pointer; transition: background .12s; }
+    tbody tr:hover { background: color-mix(in srgb, var(--green-soft) 60%, transparent); }
+    .thumb { width: 52px; height: 52px; border-radius: 10px; background: #fff; border: 1px solid var(--line); object-fit: contain; padding: 4px; }
+    .name-en { font-weight: 600; }
+    .name-ar { color: var(--ink-2); font-size: 13px; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; white-space: nowrap; }
+    .tag { display: inline-block; white-space: nowrap; font-size: 12px; padding: 2px 9px; border-radius: 99px; background: var(--bg); color: var(--ink-2); border: 1px solid var(--line); }
+    .tag.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+    .swatches { display: flex; gap: 4px; }
+    .swatches span { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); }
+    .row-actions { display: flex; justify-content: flex-end; gap: 4px; }
+    .empty { padding: 48px 16px; text-align: center; color: var(--muted); }
+
+    /* Categories */
+    .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+    .cat-card { padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+    .cat-card h3 { margin: 0; font-size: 16px; }
+    .cat-card .ar { color: var(--ink-2); }
+    .cat-card .note { color: var(--muted); font-size: 12.5px; }
+    .cat-card .meta { margin-top: auto; display: flex; justify-content: space-between; align-items: center; }
+    .add-card { border: 2px dashed var(--line); background: transparent; box-shadow: none; display: grid; place-items: center; min-height: 160px; color: var(--ink-2); font-weight: 600; }
+
+    /* Drawer */
+    .scrim { position: fixed; inset: 0; background: rgba(12,18,20,.42); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
+    .scrim.open { opacity: 1; pointer-events: auto; }
+    .drawer { position: fixed; top: 0; bottom: 0; inset-inline-end: 0; width: min(560px, 100vw); background: var(--panel); box-shadow: -12px 0 40px rgba(0,0,0,.2); transform: translateX(105%); transition: transform .25s ease; z-index: 21; display: flex; flex-direction: column; }
+    [dir="rtl"] .drawer { transform: translateX(-105%); }
+    .drawer.open { transform: none; }
+    .drawer header { padding: 18px 22px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
+    .drawer header h2 { margin: 0; font-size: 17px; flex: 1; }
+    .drawer .body { padding: 20px 22px; overflow-y: auto; flex: 1; }
+    .drawer footer { padding: 14px 22px; border-top: 1px solid var(--line); display: flex; gap: 10px; justify-content: flex-end; align-items: center; }
+    .drawer footer .hint { margin-inline-end: auto; color: var(--muted); font-size: 12.5px; }
+    .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+    .tab { background: none; border: 0; padding: 10px 12px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 600; }
+    .tab[aria-selected="true"] { color: var(--green); border-bottom-color: var(--green); }
+
+    /* Form */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .field label, .field .label { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+    .field .help { font-size: 12px; color: var(--muted); }
+    .field input, .field select, .field textarea { border: 1px solid var(--line); background: var(--bg); border-radius: 9px; padding: 9px 11px; width: 100%; }
+    .field textarea { min-height: 70px; resize: vertical; }
+    .field input.invalid { border-color: var(--danger); background: var(--danger-soft); }
+    .err { color: var(--danger); font-size: 12px; }
+    .block { border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 12px; background: color-mix(in srgb, var(--bg) 50%, var(--panel)); }
+    .block-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .block-head strong { flex: 1; font-size: 13px; }
+    .preview-img { width: 100%; height: 150px; object-fit: contain; background: #fff; border-radius: 8px; border: 1px solid var(--line); padding: 8px; }
+    .add-line { width: 100%; border: 1px dashed #b8c4c1; background: transparent; padding: 10px; border-radius: 10px; color: var(--green); font-weight: 600; }
+
+    /* Toasts */
+    .toasts { position: fixed; bottom: 20px; inset-inline-start: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 40; }
+    .toast { background: var(--brand); color: #fff; padding: 11px 16px; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.25); animation: rise .2s ease; max-width: 340px; }
+    @keyframes rise { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    /* Mobile */
+    .menu-btn { display: none; }
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; inset-inline-start: 0; top: 0; z-index: 30; transform: translateX(-105%); transition: transform .2s; width: 240px; }
+      [dir="rtl"] .sidebar { transform: translateX(105%); }
+      .sidebar.open { transform: none; }
+      .menu-btn { display: inline-flex; }
+      .content { padding: 18px 16px 60px; }
+      .topbar { padding: 12px 16px; }
+      .status { display: none; }
+    }
+    @media (max-width: 720px) {
+      table, thead, tbody, th, td, tr { display: block; }
+      thead { display: none; }
+      tbody tr { padding: 12px 14px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 56px 1fr auto; gap: 4px 12px; align-items: center; }
+      tbody tr:last-child { border-bottom: 0; }
+      td { border: 0; padding: 0; }
+      td.col-thumb { grid-row: span 3; }
+      td.col-cat, td.col-colors, td.col-specs { display: none; }
+      td.col-actions { grid-column: 3; grid-row: 1; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   </style>
 </head>
 <body>
-  <div class="kd-bar"><img src="../assets/logo-en.png" alt="Kimiton Electric"><span>Catalog dashboard · لوحة الكتالوج</span></div>
-  <script src="https://unpkg.com/decap-cms@3.1.0/dist/decap-cms.js"></script>
+  <div class="app">
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+      <div class="logo"><img src="../assets/logo-en.png" alt="Kimiton Electric" width="1100" height="420"></div>
+      <button class="nav-btn" data-view="products" type="button">📦 <span>Products · المنتجات</span><span class="count" id="count-products">0</span></button>
+      <button class="nav-btn" data-view="categories" type="button">🗂️ <span>Categories · الكاتيجوريز</span><span class="count" id="count-categories">0</span></button>
+      <div class="foot">Kimiton admin · لوحة الإدارة</div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="btn ghost sm menu-btn" id="menu" type="button" aria-label="Open menu">☰</button>
+        <div>
+          <h1 id="page-title">Products</h1>
+          <div class="sub" id="page-sub">Manage models, colors and specs · إدارة الموديلات والألوان والمواصفات</div>
+        </div>
+        <div class="spacer"></div>
+        <span class="status" id="status">All changes saved · تم الحفظ</span>
+        <button class="btn" id="export" type="button">Export JSON</button>
+        <button class="btn primary" id="save" type="button" disabled>Save · حفظ</button>
+      </header>
+
+      <main class="content" id="content" aria-live="polite">
+        <div class="empty">Loading… · جاري التحميل</div>
+      </main>
+    </div>
+  </div>
+
+  <div class="scrim" id="scrim"></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <header>
+      <h2 id="drawer-title">Edit product</h2>
+      <button class="btn ghost sm" id="drawer-close" type="button" aria-label="Close">✕</button>
+    </header>
+    <div class="body" id="drawer-body"></div>
+    <footer>
+      <span class="hint" id="drawer-hint"></span>
+      <button class="btn ghost" id="drawer-cancel" type="button">Cancel</button>
+      <button class="btn primary" id="drawer-apply" type="button">Apply · تطبيق</button>
+    </footer>
+  </aside>
+
+  <div class="toasts" id="toasts" role="status"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const DRAFT_KEY = 'kimiton-admin-draft-v1';
+      const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+      const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ESC[c]);
+      const $ = sel => document.querySelector(sel);
+      const uid = () => Math.random().toString(36).slice(2, 9);
+
+      const state = {
+        view: 'products',
+        query: '',
+        cat: 'all',
+        categories: [],
+        products: [],
+        saved: null,      // last saved snapshot (JSON string)
+        draft: null,      // editing copy inside the drawer
+        editIndex: null,  // index in products, or -1 for new
+        tab: 'general',
+      };
+
+      // ---------- Data ----------
+      async function loadData() {
+        let draft = null;
+        try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (_) { draft = null; }
+        if (draft && draft.categories && draft.products) {
+          state.categories = draft.categories;
+          state.products = draft.products;
+        } else {
+          const [c, p] = await Promise.all([
+            fetch('../data/categories.json').then(r => r.json()),
+            fetch('../data/products.json').then(r => r.json()),
+          ]);
+          state.categories = c.items;
+          state.products = p.items;
+        }
+        state.saved = snapshot();
+      }
+      const snapshot = () => JSON.stringify({ categories: state.categories, products: state.products });
+      const isDirty = () => snapshot() !== state.saved;
+
+      function persistDraft() {
+        try { localStorage.setItem(DRAFT_KEY, snapshot()); } catch (_) { /* storage full or blocked */ }
+      }
+
+      function saveAll() {
+        state.saved = snapshot();
+        persistDraft();
+        refreshChrome();
+        toast('Saved as a local draft · تم الحفظ كمسودة على الجهاز');
+      }
+
+      // ---------- Helpers ----------
+      const catById = id => state.categories.find(c => c.id === id);
+      const catLabel = id => { const c = catById(id); return c ? `${c.en} · ${c.ar}` : '—'; };
+      const productCountFor = id => state.products.filter(p => p.categoryId === id).length;
+
+      function toast(msg) {
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.textContent = msg;
+        $('#toasts').appendChild(el);
+        setTimeout(() => el.remove(), 3200);
+      }
+
+      function refreshChrome() {
+        const dirty = isDirty();
+        $('#save').disabled = !dirty;
+        const st = $('#status');
+        st.textContent = dirty ? 'Unsaved changes · تغييرات غير محفوظة' : 'All changes saved · تم الحفظ';
+        st.classList.toggle('dirty', dirty);
+        $('#count-products').textContent = state.products.length;
+        $('#count-categories').textContent = state.categories.length;
+        document.querySelectorAll('.nav-btn').forEach(b => b.setAttribute('aria-current', b.dataset.view === state.view ? 'page' : 'false'));
+      }
+
+      // ---------- Products view ----------
+      function renderProducts() {
+        $('#page-title').textContent = 'Products · المنتجات';
+        $('#page-sub').textContent = 'Manage models, colors and specs · إدارة الموديلات والألوان والمواصفات';
+
+        const q = state.query.trim().toLowerCase();
+        const list = state.products.map((p, index) => ({ p, index })).filter(({ p }) => {
+          if (state.cat !== 'all' && p.categoryId !== state.cat) return false;
+          if (!q) return true;
+          return [p.code, p.nameEn, p.nameAr, p.subtitle].some(v => (v || '').toLowerCase().includes(q));
+        });
+
+        const chips = [{ id: 'all', label: 'All · الكل', n: state.products.length }]
+          .concat(state.categories.map(c => ({ id: c.id, label: `${c.en}`, n: productCountFor(c.id) })))
+          .map(c => `<button class="chip" type="button" data-cat="${esc(c.id)}" aria-pressed="${state.cat === c.id}">${esc(c.label)}<span class="n">${c.n}</span></button>`).join('');
+
+        const rows = list.map(({ p, index }) => {
+          const img = p.images?.[0]?.src || '';
+          const swatches = (p.images || []).filter(i => i.swatch).map(i => `<span title="${esc(i.color)}" style="background:${esc(i.swatch)}"></span>`).join('');
+          return `
+            <tr data-index="${index}">
+              <td class="col-thumb">${img ? `<img class="thumb" src="../${esc(img)}" alt="" loading="lazy">` : ''}</td>
+              <td><div class="name-en">${esc(p.nameEn)}</div><div class="name-ar" dir="rtl">${esc(p.nameAr)}</div></td>
+              <td><span class="code">${esc(p.code)}</span></td>
+              <td class="col-cat"><span class="tag">${esc(catById(p.categoryId)?.en || '—')}</span></td>
+              <td class="col-colors"><div class="swatches">${swatches || '<span class="tag">—</span>'}</div></td>
+              <td class="col-specs"><span class="tag">${(p.specs || []).length} specs</span></td>
+              <td class="col-actions"><div class="row-actions">
+                <button class="btn ghost sm" type="button" data-edit="${index}">Edit</button>
+                <button class="btn ghost sm danger" type="button" data-delete="${index}" aria-label="Delete ${esc(p.code)}">Delete</button>
+              </div></td>
+            </tr>`;
+        }).join('');
+
+        $('#content').innerHTML = `
+          <div class="toolbar">
+            <label class="search">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <span class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search products</span>
+              <input id="q" type="search" placeholder="Search code, name… · ابحث بالكود أو الاسم" value="${esc(state.query)}">
+            </label>
+            <button class="btn primary" id="add-product" type="button">+ New product · منتج جديد</button>
+          </div>
+          <div class="chips" role="group" aria-label="Filter by category">${chips}</div>
+          <div class="card">
+            ${list.length ? `
+            <table>
+              <thead><tr><th class="col-thumb">Image</th><th>Name</th><th>Code</th><th class="col-cat">Category</th><th class="col-colors">Colors</th><th class="col-specs">Specs</th><th class="col-actions"><span class="sr-only"></span></th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>` : `<div class="empty">No products match this filter · لا توجد منتجات مطابقة</div>`}
+          </div>`;
+      }
+
+      // ---------- Categories view ----------
+      function renderCategories() {
+        $('#page-title').textContent = 'Categories · الكاتيجوريز';
+        $('#page-sub').textContent = 'Groups shown in the catalog navigation · المجموعات الظاهرة في تنقل الكتالوج';
+        const cards = state.categories.map((c, index) => `
+          <article class="card cat-card">
+            <h3>${esc(c.en)}</h3>
+            <div class="ar" dir="rtl">${esc(c.ar)}</div>
+            ${c.note ? `<div class="note">${esc(c.note)}</div>` : ''}
+            <div class="meta">
+              <span class="tag green">${productCountFor(c.id)} products</span>
+              <div class="row-actions">
+                <button class="btn ghost sm" type="button" data-cat-edit="${index}">Edit</button>
+                <button class="btn ghost sm danger" type="button" data-cat-delete="${index}">Delete</button>
+              </div>
+            </div>
+          </article>`).join('');
+        $('#content').innerHTML = `
+          <div class="toolbar"><div class="spacer" style="flex:1"></div><button class="btn primary" id="add-cat" type="button">+ New category · كاتيجوري جديدة</button></div>
+          <div class="cat-grid">${cards}
+            <button class="card add-card" id="add-cat-card" type="button">+ Add category</button>
+          </div>`;
+      }
+
+      function render() {
+        if (state.view === 'products') renderProducts();
+        else renderCategories();
+        refreshChrome();
+      }
+
+      // ---------- Drawer / product editor ----------
+      function openDrawer(title) {
+        $('#drawer-title').textContent = title;
+        $('#drawer').classList.add('open');
+        $('#scrim').classList.add('open');
+        setTimeout(() => $('#drawer-body').querySelector('input, select, textarea')?.focus(), 120);
+      }
+      function closeDrawer() {
+        $('#drawer').classList.remove('open');
+        $('#scrim').classList.remove('open');
+        state.draft = null;
+        state.editIndex = null;
+      }
+
+      function blankProduct() {
+        return {
+          categoryId: state.categories[0]?.id || '',
+          code: '', nameEn: '', nameAr: '', subtitle: '',
+          images: [{ src: '', alt: '', color: '', swatch: '' }],
+          specs: [{ label: '', value: '' }],
+        };
+      }
+
+      function openProductEditor(index) {
+        state.editIndex = index;
+        state.draft = index < 0 ? blankProduct() : structuredClone(state.products[index]);
+        state.tab = 'general';
+        openDrawer(index < 0 ? 'New product · منتج جديد' : `Edit · ${state.draft.code}`);
+        renderDrawer();
+      }
+
+      function renderDrawer() {
+        const d = state.draft;
+        const tabs = [['general', 'General · البيانات'], ['images', 'Images & colors · الصور'], ['specs', 'Specs · المواصفات']];
+        const tabBar = `<div class="tabs" role="tablist">${tabs.map(([id, label]) =>
+          `<button class="tab" role="tab" type="button" data-tab="${id}" aria-selected="${state.tab === id}">${label}</button>`).join('')}</div>`;
+
+        let body = '';
+        if (state.tab === 'general') {
+          body = `
+            <div class="field"><label for="f-cat">Category · الكاتيجوري</label>
+              <select id="f-cat" data-f="categoryId">${state.categories.map(c =>
+                `<option value="${esc(c.id)}" ${c.id === d.categoryId ? 'selected' : ''}>${esc(c.en)} · ${esc(c.ar)}</option>`).join('')}</select>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label for="f-code">Model code · كود الموديل</label><input id="f-code" data-f="code" value="${esc(d.code)}" placeholder="KESS5401-GS"></div>
+              <div class="field"><label for="f-sub">Subtitle (optional)</label><input id="f-sub" data-f="subtitle" value="${esc(d.subtitle)}"></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label for="f-en">Name (English)</label><input id="f-en" data-f="nameEn" value="${esc(d.nameEn)}"></div>
+              <div class="field"><label for="f-ar">Name (Arabic) · الاسم بالعربي</label><input id="f-ar" dir="rtl" data-f="nameAr" value="${esc(d.nameAr)}"></div>
+            </div>`;
+        } else if (state.tab === 'images') {
+          body = (d.images || []).map((img, i) => `
+            <div class="block">
+              <div class="block-head">
+                <strong>Color ${i + 1} · اللون ${i + 1}</strong>
+                <button class="btn ghost sm danger" type="button" data-rm-img="${i}" ${d.images.length <= 1 ? 'disabled' : ''}>Remove</button>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label for="img-src-${i}">Image path</label><input id="img-src-${i}" data-img="${i}" data-k="src" value="${esc(img.src)}" placeholder="assets/kettle-steel.png"><span class="help">مسار الصورة داخل المشروع</span></div>
+                <div class="field"><label for="img-color-${i}">Color label</label><input id="img-color-${i}" data-img="${i}" data-k="color" value="${esc(img.color)}" placeholder="Silver · فضي"></div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label for="img-swatch-${i}">Swatch (hex or gradient)</label><input id="img-swatch-${i}" data-img="${i}" data-k="swatch" value="${esc(img.swatch)}" placeholder="#aeb8bc"></div>
+                <div class="field"><label for="img-alt-${i}">Alt text</label><input id="img-alt-${i}" data-img="${i}" data-k="alt" value="${esc(img.alt)}"></div>
+              </div>
+              ${img.src ? `<img class="preview-img" src="../${esc(img.src)}" alt="${esc(img.alt)}" onerror="this.style.opacity=.3">` : ''}
+            </div>`).join('') + `<button class="add-line" type="button" id="add-img">+ Add color · إضافة لون</button>`;
+        } else {
+          body = (d.specs || []).map((s, i) => `
+            <div class="block">
+              <div class="block-head">
+                <strong>Spec ${i + 1}</strong>
+                <button class="btn ghost sm" type="button" data-move="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button>
+                <button class="btn ghost sm" type="button" data-move="${i}" data-dir="1" ${i === d.specs.length - 1 ? 'disabled' : ''} aria-label="Move down">↓</button>
+                <button class="btn ghost sm danger" type="button" data-rm-spec="${i}">Remove</button>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label for="sp-l-${i}">Label</label><input id="sp-l-${i}" data-spec="${i}" data-k="label" value="${esc(s.label)}" placeholder="Power · الطاقة"></div>
+                <div class="field"><label for="sp-v-${i}">Value</label><input id="sp-v-${i}" data-spec="${i}" data-k="value" value="${esc(s.value)}" placeholder="1850–2200 W"></div>
+              </div>
+            </div>`).join('') + `<button class="add-line" type="button" id="add-spec">+ Add spec · إضافة مواصفة</button>`;
+        }
+
+        const errors = validateDraft(d);
+        $('#drawer-body').innerHTML = tabBar + body + (errors.length ? `<div class="err" role="alert">${errors.map(esc).join('<br>')}</div>` : '');
+        $('#drawer-apply').disabled = errors.length > 0;
+        $('#drawer-hint').textContent = errors.length ? 'Fix the highlighted fields · صحح الحقول' : 'Changes are applied to the list, then Save · التغييرات تتطبق على القايمة، وبعدين احفظ';
+      }
+
+      function validateDraft(d) {
+        const errs = [];
+        if (!d.code.trim()) errs.push('Model code is required · كود الموديل مطلوب');
+        if (!d.nameEn.trim() && !d.nameAr.trim()) errs.push('Add a name in English or Arabic · اكتب اسم بالإنجليزي أو العربي');
+        if (!d.categoryId) errs.push('Pick a category · اختار كاتيجوري');
+        const dupe = state.products.some((p, i) => i !== state.editIndex && p.code.trim().toLowerCase() === d.code.trim().toLowerCase());
+        if (d.code.trim() && dupe) errs.push('This code already exists · الكود ده موجود قبل كده');
+        if (!d.images.some(i => i.src.trim())) errs.push('Add at least one image path · أضف صورة واحدة على الأقل');
+        return errs;
+      }
+
+      function applyDraft() {
+        const d = state.draft;
+        d.code = d.code.trim();
+        d.images = d.images.filter(i => i.src.trim() || i.color.trim());
+        d.specs = d.specs.filter(s => s.label.trim() || s.value.trim());
+        if (state.editIndex < 0) state.products.unshift(d);
+        else state.products[state.editIndex] = d;
+        closeDrawer();
+        render();
+        toast('Updated · تم التحديث — اضغط Save للحفظ');
+      }
+
+      // ---------- Category editor ----------
+      function openCategoryEditor(index) {
+        const isNew = index < 0;
+        const c = isNew ? { id: '', en: '', ar: '', note: '' } : structuredClone(state.categories[index]);
+        state.editIndex = index;
+        state.draft = c;
+        openDrawer(isNew ? 'New category · كاتيجوري جديدة' : `Edit · ${c.en}`);
+        $('#drawer-body').innerHTML = `
+          <div class="field"><label for="c-en">Name (English)</label><input id="c-en" data-c="en" value="${esc(c.en)}"></div>
+          <div class="field"><label for="c-ar">Name (Arabic) · الاسم بالعربي</label><input id="c-ar" dir="rtl" data-c="ar" value="${esc(c.ar)}"></div>
+          <div class="field"><label for="c-note">Note (optional)</label><textarea id="c-note" data-c="note">${esc(c.note || '')}</textarea></div>
+          <div class="field"><label for="c-id">ID (used in links)</label><input id="c-id" data-c="id" value="${esc(c.id)}" ${isNew ? '' : 'readonly'} placeholder="e.g. kettles"><span class="help">${isNew ? 'بيتولد تلقائياً من الاسم الإنجليزي لو فضيته' : 'مش بيتغير بعد الإنشاء عشان الروابط ماتبوظش'}</span></div>
+          <div class="err" id="c-err"></div>`;
+        $('#drawer-hint').textContent = '';
+        $('#drawer-apply').disabled = false;
+      }
+
+      function applyCategory() {
+        const c = state.draft;
+        const idx = state.editIndex;
+        c.en = c.en.trim(); c.ar = c.ar.trim();
+        if (!c.id) c.id = c.en.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || uid();
+        const clash = state.categories.some((x, i) => i !== idx && x.id === c.id);
+        if (!c.en || !c.ar) { $('#c-err').textContent = 'Both names are required · الاسمين مطلوبين'; return; }
+        if (clash) { $('#c-err').textContent = 'This ID already exists · الـ ID ده موجود'; return; }
+        if (!c.note?.trim()) delete c.note; else c.note = c.note.trim();
+        if (idx < 0) state.categories.push(c);
+        else state.categories[idx] = c;
+        closeDrawer();
+        render();
+        toast('Category updated · تم تحديث الكاتيجوري — اضغط Save للحفظ');
+      }
+
+      // ---------- Events ----------
+      document.addEventListener('click', e => {
+        const t = e.target.closest('button, tr, [data-view]');
+        if (!t) return;
+
+        if (t.dataset.view) {
+          state.view = t.dataset.view;
+          $('#sidebar').classList.remove('open');
+          return render();
+        }
+        if (t.id === 'menu') return $('#sidebar').classList.toggle('open');
+        if (t.dataset.cat !== undefined) { state.cat = t.dataset.cat; return render(); }
+        if (t.id === 'add-product') return openProductEditor(-1);
+        if (t.dataset.edit !== undefined) return openProductEditor(+t.dataset.edit);
+        if (t.dataset.delete !== undefined) {
+          const p = state.products[+t.dataset.delete];
+          if (confirm(`Delete ${p.code}? · امسح ${p.code}؟`)) { state.products.splice(+t.dataset.delete, 1); render(); toast('Deleted — press Save · اتمسح، اضغط Save'); }
+          return;
+        }
+        if (t.tagName === 'TR' && t.dataset.index !== undefined && state.view === 'products') return openProductEditor(+t.dataset.index);
+        if (t.id === 'add-cat' || t.id === 'add-cat-card') return openCategoryEditor(-1);
+        if (t.dataset.catEdit !== undefined) return openCategoryEditor(+t.dataset.catEdit);
+        if (t.dataset.catDelete !== undefined) {
+          const c = state.categories[+t.dataset.catDelete];
+          const n = productCountFor(c.id);
+          if (n) return toast(`Can't delete: ${n} product(s) use it · فيه منتجات تابعة لها`);
+          if (confirm(`Delete category ${c.en}?`)) { state.categories.splice(+t.dataset.catDelete, 1); render(); toast('Deleted — press Save · اتمسح، اضغط Save'); }
+          return;
+        }
+
+        // drawer
+        if (t.dataset.tab) { state.tab = t.dataset.tab; return renderDrawer(); }
+        if (t.id === 'add-img') { state.draft.images.push({ src: '', alt: '', color: '', swatch: '' }); return renderDrawer(); }
+        if (t.dataset.rmImg !== undefined) { state.draft.images.splice(+t.dataset.rmImg, 1); return renderDrawer(); }
+        if (t.id === 'add-spec') { state.draft.specs.push({ label: '', value: '' }); return renderDrawer(); }
+        if (t.dataset.rmSpec !== undefined) { state.draft.specs.splice(+t.dataset.rmSpec, 1); return renderDrawer(); }
+        if (t.dataset.move !== undefined) {
+          const i = +t.dataset.move, j = i + +t.dataset.dir, s = state.draft.specs;
+          [s[i], s[j]] = [s[j], s[i]];
+          return renderDrawer();
+        }
+      });
+
+      document.addEventListener('input', e => {
+        const el = e.target;
+        if (el.id === 'q') { state.query = el.value; return renderProductsKeepFocus(el); }
+        if (!state.draft) return;
+        if (el.dataset.f) { state.draft[el.dataset.f] = el.value; return refreshDrawerState(); }
+        if (el.dataset.img !== undefined) { state.draft.images[+el.dataset.img][el.dataset.k] = el.value; return refreshDrawerState(); }
+        if (el.dataset.spec !== undefined) { state.draft.specs[+el.dataset.spec][el.dataset.k] = el.value; return refreshDrawerState(); }
+        if (el.dataset.c) { state.draft[el.dataset.c] = el.value; }
+      });
+
+      document.addEventListener('change', e => {
+        if (e.target.id === 'f-cat' && state.draft) { state.draft.categoryId = e.target.value; refreshDrawerState(); }
+      });
+
+      function refreshDrawerState() {
+        // Re-validate without re-rendering inputs (keeps focus where it is)
+        const errors = validateDraft(state.draft);
+        $('#drawer-apply').disabled = errors.length > 0;
+        $('#drawer-hint').textContent = errors.length ? 'Fix the highlighted fields · صحح الحقول' : 'Ready to apply · جاهز للتطبيق';
+        const old = $('#drawer-body .err');
+        if (old) old.remove();
+        if (errors.length) $('#drawer-body').insertAdjacentHTML('beforeend', `<div class="err" role="alert">${errors.map(esc).join('<br>')}</div>`);
+      }
+
+      function renderProductsKeepFocus(input) {
+        const pos = input.selectionStart;
+        renderProducts();
+        const again = $('#q');
+        again.focus();
+        again.setSelectionRange(pos, pos);
+        refreshChrome();
+      }
+
+      $('#drawer-apply').addEventListener('click', () => {
+        if (state.view === 'categories' && state.draft && 'en' in state.draft) return applyCategory();
+        if (state.draft) applyDraft();
+      });
+      $('#drawer-cancel').addEventListener('click', closeDrawer);
+      $('#drawer-close').addEventListener('click', closeDrawer);
+      $('#scrim').addEventListener('click', closeDrawer);
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeDrawer();
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (isDirty()) saveAll(); }
+      });
+
+      $('#save').addEventListener('click', saveAll);
+      $('#export').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify({ categories: state.categories, products: state.products }, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'catalog-export.json';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      });
+      window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
+
+      document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => {
+        state.view = b.dataset.view;
+        $('#sidebar').classList.remove('open');
+        render();
+      }));
+
+      // ---------- Boot ----------
+      loadData().then(() => {
+        render();
+        if (localStorage.getItem(DRAFT_KEY)) toast('Loaded your saved local draft · تم تحميل المسودة المحفوظة');
+      }).catch(err => {
+        $('#content').innerHTML = `<div class="empty">Could not load the catalog data. Open the site through the local server (start-preview.command). · تعذر تحميل البيانات، افتح الموقع من السيرفر المحلي.<br><small>${esc(err.message)}</small></div>`;
+      });
+    })();
+  </script>
 </body>
 </html>

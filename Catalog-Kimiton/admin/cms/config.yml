@@ -10,7 +10,7 @@ backend:
   base_url: https://YOUR-OAUTH-PROXY.example.com
   auth_endpoint: api/auth
 
-logo_url: ../assets/logo-en.png
+logo_url: ../../assets/logo-en.png
 
 media_folder: Catalog-Kimiton/assets
 public_folder: assets
