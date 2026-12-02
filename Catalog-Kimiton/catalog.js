@@ -1,6 +1,15 @@
 /* Renders the bilingual product catalog and keeps browser edits local to this device. */
-(() => {
-  const catalog = window.KIMITON_CATALOG;
+(async () => {
+  const [categories, products] = await Promise.all([
+    fetch('data/categories.json').then(response => response.json()),
+    fetch('data/products.json').then(response => response.json())
+  ]);
+  const catalog = {
+    categories: categories.map(category => ({
+      ...category,
+      products: products.filter(product => product.categoryId === category.id)
+    }))
+  };
   const storageKey = 'kimiton-catalog-edits-v2';
   const coverImages = catalog.categories.flatMap(category =>
     category.products.flatMap(product => product.images)

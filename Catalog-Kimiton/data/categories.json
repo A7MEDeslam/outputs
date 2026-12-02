@@ -1,0 +1,30 @@
+[
+  {
+    "id": "kettles",
+    "en": "Electric Kettles",
+    "ar": "غلايات كهربائية",
+    "note": "Color / finish grouping is provisional · تجميع الألوان والتشطيبات مؤقت لحين التأكيد"
+  },
+  {
+    "id": "blender",
+    "en": "Blender",
+    "ar": "خلاط كهربائي"
+  },
+  {
+    "id": "iron",
+    "en": "Electric Iron",
+    "ar": "مكواة كهربائية",
+    "note": "Color variants grouped provisionally · الألوان مجمعة مؤقتًا"
+  },
+  {
+    "id": "handblender",
+    "en": "Hand Blender",
+    "ar": "خلاط يدوي"
+  },
+  {
+    "id": "mixer",
+    "en": "Hand Mixer",
+    "ar": "مضرب يدوي",
+    "note": "Color variants grouped provisionally · الألوان مجمعة مؤقتًا"
+  }
+]
