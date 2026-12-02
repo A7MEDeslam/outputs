@@ -232,8 +232,11 @@
     <div class="login-card">
       <img src="../assets/logo-en.png" alt="Kimiton Electric" width="1100" height="420">
       <h2>Catalog dashboard · لوحة الكتالوج</h2>
-      <p>Sign in with GitHub to edit the catalog. · سجّل دخول بحساب GitHub عشان تعدّل الكتالوج.</p>
-      <button class="btn primary" id="login-btn" type="button">Sign in with GitHub · دخول</button>
+      <form id="login-form" style="display:flex;flex-direction:column;gap:10px;width:100%">
+        <input id="login-phone" type="tel" inputmode="tel" autocomplete="username" placeholder="Phone number · رقم التليفون" required style="padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;direction:ltr">
+        <input id="login-pass" type="password" autocomplete="current-password" placeholder="Password · الباسورد" required style="padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;direction:ltr">
+        <button class="btn primary" id="login-btn" type="submit">Sign in · دخول</button>
+      </form>
       <p class="login-note" id="login-note"></p>
     </div>
   </div>
@@ -272,8 +275,8 @@
       };
       // On your own computer the dashboard saves through local-server.py; online it commits to GitHub
       const IS_LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
-      const TOKEN_KEY = 'kimiton-gh-token';
-      const getToken = () => { try { return sessionStorage.getItem(TOKEN_KEY); } catch (_) { return null; } };
+      const TOKEN_KEY = 'kimiton-admin-login';
+      const getToken = () => { try { return JSON.parse(sessionStorage.getItem(TOKEN_KEY)); } catch (_) { return null; } };
       const previews = new Map(); // src -> data URL, so new images keep showing until the site rebuilds
       const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
       const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ESC[c]);
@@ -338,21 +341,23 @@
       }
 
       // ---------- GitHub ----------
-      async function gh(path, options = {}) {
-        const res = await fetch(`https://api.github.com/repos/${GH.repo}/${path}`, {
-          ...options,
-          headers: {
-            Accept: 'application/vnd.github+json',
-            Authorization: `Bearer ${getToken()}`,
-            ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-          },
+      async function gh(path) {
+        const res = await fetch(`https://api.github.com/repos/${GH.repo}/${path}`, { headers: { Accept: 'application/vnd.github+json' } });
+        if (!res.ok) throw new Error(`GitHub error ${res.status}`);
+        return res.json();
+      }
+
+      async function api(endpoint, payload) {
+        const res = await fetch(`${GH.oauth}/api/${endpoint}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
         });
         if (res.status === 401) {
           try { sessionStorage.removeItem(TOKEN_KEY); } catch (_) { /* ignore */ }
-          throw new Error('Session expired, sign in again · انتهت الجلسة، سجّل دخول تاني');
+          throw new Error('Wrong phone or password · الرقم أو الباسورد غلط');
         }
-        if (res.status === 403 || res.status === 404) throw new Error('No access to the repo · مفيش صلاحية على الريبو');
-        if (!res.ok) throw new Error(`GitHub error ${res.status}`);
+        if (!res.ok) throw new Error(`Save failed (${res.status}) · فشل الحفظ`);
         return res.json();
       }
 
@@ -383,16 +388,7 @@
         files.push({ path: 'data/categories.json', base64: textToBase64(JSON.stringify({ items: state.categories }, null, 2) + '\n') });
         files.push({ path: 'data/products.json', base64: textToBase64(JSON.stringify({ items: products }, null, 2) + '\n') });
 
-        const ref = await gh(`git/ref/heads/${GH.branch}`);
-        const head = await gh(`git/commits/${ref.object.sha}`);
-        const entries = [];
-        for (const f of files) {
-          const blob = await gh('git/blobs', { method: 'POST', body: JSON.stringify({ content: f.base64, encoding: 'base64' }) });
-          entries.push({ path: `${GH.base}/${f.path}`, mode: '100644', type: 'blob', sha: blob.sha });
-        }
-        const tree = await gh('git/trees', { method: 'POST', body: JSON.stringify({ base_tree: head.tree.sha, tree: entries }) });
-        const commit = await gh('git/commits', { method: 'POST', body: JSON.stringify({ message: 'Update catalog from dashboard', tree: tree.sha, parents: [ref.object.sha] }) });
-        await gh(`git/refs/heads/${GH.branch}`, { method: 'PATCH', body: JSON.stringify({ sha: commit.sha }) });
+        await api('save', { ...getToken(), files });
 
         for (const p of state.products) {
           for (const img of p.images || []) {
@@ -406,21 +402,18 @@
         $('#login-note').textContent = note;
       }
 
-      function githubLogin() {
-        const origin = new URL(GH.oauth).origin;
-        const popup = window.open(`${GH.oauth}/api/auth`, 'kimiton-login', 'width=620,height=720');
-        if (!popup) return showLogin('Allow pop-ups for this page · اسمح بالنوافذ المنبثقة');
-        const onMessage = event => {
-          if (event.origin !== origin) return;
-          const data = String(event.data);
-          const ok = /^authorization:github:success:(.+)$/.exec(data);
-          if (!ok && !data.startsWith('authorization:github:error:')) return;
-          window.removeEventListener('message', onMessage);
-          if (!ok) return showLogin('Sign-in failed · فشل الدخول');
-          try { sessionStorage.setItem(TOKEN_KEY, JSON.parse(ok[1]).token); } catch (_) { /* ignore */ }
+      async function passwordLogin(event) {
+        event.preventDefault();
+        const creds = { phone: $('#login-phone').value.trim(), password: $('#login-pass').value };
+        $('#login-note').textContent = '';
+        try {
+          await api('login', creds);
+          sessionStorage.setItem(TOKEN_KEY, JSON.stringify(creds));
+          $('#login-pass').value = '';
           boot();
-        };
-        window.addEventListener('message', onMessage);
+        } catch (err) {
+          showLogin(err.message);
+        }
       }
 
       // Saves images first, then the JSON files. Falls back to a browser draft
@@ -967,7 +960,7 @@
         });
       }
 
-      $('#login-btn').addEventListener('click', githubLogin);
+      $('#login-form').addEventListener('submit', passwordLogin);
       $('#logout').addEventListener('click', () => {
         try { sessionStorage.removeItem(TOKEN_KEY); } catch (_) { /* ignore */ }
         location.reload();

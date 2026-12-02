@@ -1,24 +1,18 @@
-# Kimiton dashboard sign-in (GitHub OAuth proxy)
+# Kimiton dashboard backend (Vercel)
 
-Two small Vercel functions that let the dashboard sign in with GitHub.
-They store nothing. The token goes only to `ALLOWED_ORIGIN`.
+Two small functions. The dashboard signs in with a phone number and password,
+and saves by committing to GitHub through this backend.
 
-## Setup
+- `api/login.js` checks the phone and password.
+- `api/save.js` checks them again, then commits the catalog files with `GITHUB_TOKEN`.
 
-1. Push this repo to GitHub and turn on Pages:
-   https://github.com/A7MEDeslam/outputs/settings/pages (Deploy from branch `main`, folder `/ (root)`).
-2. Create a Vercel project from this repo: https://vercel.com/new
-   Set **Root Directory** to `oauth-proxy`. Note the project URL, e.g. `https://kimiton-oauth.vercel.app`.
-3. Create the GitHub OAuth app: https://github.com/settings/applications/new
-   - Homepage URL: `https://a7medeslam.github.io/outputs/Catalog-Kimiton/`
-   - Authorization callback URL: `https://<your-vercel-project>.vercel.app/api/callback`
-   Copy the Client ID and generate a Client secret.
-4. In Vercel, project Settings → Environment Variables, add:
-   - `OAUTH_CLIENT_ID`: the Client ID
-   - `OAUTH_CLIENT_SECRET`: the Client secret (never share it in chat)
-   - `ALLOWED_ORIGIN`: `https://a7medeslam.github.io`
-   Then redeploy.
-5. Put the Vercel project URL in `GH.oauth` at the top of the script in `Catalog-Kimiton/admin/index.html`.
-6. Add people who may edit: https://github.com/A7MEDeslam/outputs/settings/access (they need write access).
+## Vercel environment variables (Settings → Environment Variables, then Redeploy)
 
-Only people with write access to the repo can save, because the dashboard commits as them.
+| Name | Value |
+| --- | --- |
+| `ADMIN_PHONE` | the dashboard phone number |
+| `ADMIN_PASSWORD` | the dashboard password (change it here any time) |
+| `GITHUB_TOKEN` | fine-grained token for `A7MEDeslam/outputs`, Contents: read and write |
+| `ALLOWED_ORIGIN` | `https://a7medeslam.github.io` |
+
+The dashboard address is `GH.oauth` at the top of the script in `Catalog-Kimiton/admin/index.html`.
