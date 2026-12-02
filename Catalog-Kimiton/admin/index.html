@@ -234,7 +234,12 @@
       <h2>Catalog dashboard · لوحة الكتالوج</h2>
       <form id="login-form" style="display:flex;flex-direction:column;gap:10px;width:100%">
         <input id="login-phone" type="tel" inputmode="tel" autocomplete="username" placeholder="Phone number · رقم التليفون" required style="padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;direction:ltr">
-        <input id="login-pass" type="password" autocomplete="current-password" placeholder="Password · الباسورد" required style="padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;direction:ltr">
+        <div style="position:relative">
+          <input id="login-pass" type="password" autocomplete="current-password" placeholder="Password · الباسورد" required style="width:100%;box-sizing:border-box;padding:11px 44px 11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;direction:ltr">
+          <button type="button" id="toggle-pass" aria-label="Show password · اظهر الباسورد" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--ink-2);cursor:pointer;padding:6px;display:grid;place-items:center">
+            <svg id="eye-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
         <button class="btn primary" id="login-btn" type="submit">Sign in · دخول</button>
       </form>
       <p class="login-note" id="login-note"></p>
@@ -961,6 +966,13 @@
       }
 
       $('#login-form').addEventListener('submit', passwordLogin);
+      $('#toggle-pass').addEventListener('click', () => {
+        const input = $('#login-pass');
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        $('#eye-icon').style.opacity = show ? '0.55' : '1';
+        $('#toggle-pass').setAttribute('aria-pressed', String(show));
+      });
       $('#logout').addEventListener('click', () => {
         try { sessionStorage.removeItem(TOKEN_KEY); } catch (_) { /* ignore */ }
         location.reload();
