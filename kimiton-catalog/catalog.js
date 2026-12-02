@@ -3,11 +3,11 @@
   const catalog = window.KIMITON_CATALOG;
   const storageKey = 'kimiton-catalog-edits-v2';
   const coverImages = [
-    ['assets/kettle-reference.jpg', 'Kimiton kettle'],
-    ['assets/blender-reference.jpg', 'Kimiton blender'],
-    ['assets/iron-reference.jpg', 'Kimiton iron'],
-    ['assets/hand-blender-set.png', 'Hand blender with grinder attachment'],
-    ['assets/hand-mixer.png', 'Kimiton hand mixer']
+    ['assets/kettle-steel.png', 'Kimiton stainless steel kettle'],
+    ['assets/blender.png', 'Kimiton blender'],
+    ['assets/iron-green.png', 'Green Kimiton iron'],
+    ['assets/hand-blender-accessories.png', 'Hand blender with grinder attachment'],
+    ['assets/mixer-charcoal.png', 'Kimiton hand mixer']
   ];
 
   const esc = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -23,7 +23,7 @@
     `<a href="#${esc(cat.id)}">${esc(cat.en)} · ${esc(cat.ar)}</a>`
   ).join('');
 
-  container.innerHTML = catalog.categories.map((cat, catIndex) => `
+  container.innerHTML = catalog.categories.map(cat => `
     <section class="group" id="${esc(cat.id)}">
       <div class="group-title">
         <h2>${editable(`category-${cat.id}-en`, cat.en)}</h2>
@@ -31,18 +31,25 @@
         <small>${cat.products.length} ${cat.products.length === 1 ? 'model' : 'models'} · ${cat.products.length === 1 ? 'موديل' : 'موديلات'}</small>
       </div>
       ${cat.note ? `<div class="group-note">${editable(`category-${cat.id}-note`, cat.note)}</div>` : ''}
-      <div class="products">${cat.products.map((product, productIndex) => renderProduct(product, cat.id, productIndex)).join('')}</div>
+      <div class="products">${cat.products.map(product => renderProduct(product, cat.id)).join('')}</div>
     </section>
   `).join('');
 
-  function renderProduct(product, categoryId, productIndex) {
+  function renderProduct(product, categoryId) {
     const baseKey = `${categoryId}-${product.code}`;
     const specs = product.specs.map(([label, value], i) => `
       <li><b>${editable(`${baseKey}-label-${i}`, label)}</b>${editable(`${baseKey}-spec-${i}`, value)}</li>
     `).join('');
     return `
       <article class="product-card">
-        <div class="photo"><img src="${esc(product.image)}" alt="${esc(product.imageAlt)}" loading="lazy"></div>
+        <div class="product-gallery${product.images.length > 1 ? ' has-variants' : ''}"${product.images.length > 1 ? ' role="region" tabindex="0" aria-label="Product color images · صور ألوان المنتج، اسحب أفقيًا للتصفح"' : ''}>
+          ${product.images.map(image => `
+            <figure class="product-image">
+              <img src="${esc(image.src)}" alt="${esc(image.alt)}" loading="lazy">
+              ${image.color ? `<figcaption>${esc(image.color)}</figcaption>` : ''}
+            </figure>
+          `).join('')}
+        </div>
         <div class="product-info">
           <h3 class="product-name">${editable(`${baseKey}-name-en`, product.nameEn)}${editable(`${baseKey}-name-ar`, product.nameAr, 'class="arabic-title" dir="rtl"')}</h3>
           ${editable(`${baseKey}-code`, product.code, 'class="model-code"')}
@@ -54,6 +61,51 @@
           </div>
         </div>
       </article>`;
+  }
+
+  const toolbar = document.querySelector('.toolbar');
+  const sections = catalog.categories.map(category => document.getElementById(category.id));
+  const categoryLinks = [...nav.querySelectorAll('a')];
+  let scrollFrame = 0;
+
+  function syncStickyOffset() {
+    document.documentElement.style.setProperty('--toolbar-height', `${toolbar.offsetHeight}px`);
+  }
+
+  function updateActiveCategory() {
+    const activationLine = toolbar.offsetHeight + nav.offsetHeight + 20;
+    let activeIndex = 0;
+
+    sections.forEach((section, index) => {
+      if (section.getBoundingClientRect().top <= activationLine) activeIndex = index;
+    });
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+      activeIndex = sections.length - 1;
+    }
+
+    categoryLinks.forEach((link, index) => {
+      const isActive = index === activeIndex;
+      link.classList.toggle('is-active', isActive);
+      if (isActive) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+
+    const activeLink = categoryLinks[activeIndex];
+    if (activeLink && nav.scrollWidth > nav.clientWidth) {
+      const linkRect = activeLink.getBoundingClientRect();
+      const navRect = nav.getBoundingClientRect();
+      if (linkRect.left < navRect.left || linkRect.right > navRect.right) {
+        nav.scrollBy({ left: linkRect.left - navRect.left - 16, behavior: 'smooth' });
+      }
+    }
+  }
+
+  function scheduleActiveCategoryUpdate() {
+    if (scrollFrame) return;
+    scrollFrame = window.requestAnimationFrame(() => {
+      scrollFrame = 0;
+      updateActiveCategory();
+    });
   }
 
   function restoreEdits() {
@@ -79,7 +131,17 @@
     catch (error) { console.warn('Catalog edits could not be saved in this browser.', error); }
   }
 
+  syncStickyOffset();
   restoreEdits();
+  updateActiveCategory();
+  window.addEventListener('resize', () => {
+    syncStickyOffset();
+    scheduleActiveCategoryUpdate();
+  });
+  window.addEventListener('scroll', scheduleActiveCategoryUpdate, { passive: true });
+  nav.addEventListener('click', event => {
+    if (event.target.closest('a')) scheduleActiveCategoryUpdate();
+  });
   document.addEventListener('input', event => {
     if (event.target.matches('[data-edit-key]')) saveEdits();
   });
