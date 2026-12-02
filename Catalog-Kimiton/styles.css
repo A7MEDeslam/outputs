@@ -258,13 +258,13 @@ h1 {
   display:flex;
   flex-wrap:nowrap;
   align-items:center;
-  gap:12px;
+  gap:8px;
   min-height:225px;
-  padding:12px;
+  padding:8px;
   overflow-x:auto;
   overflow-y:hidden;
   scroll-snap-type:x mandatory;
-  scroll-padding:12px;
+  scroll-padding:8px;
   -webkit-overflow-scrolling:touch;
   scrollbar-width:auto;
   scrollbar-color:#168b35 #e3ece3;
@@ -301,7 +301,7 @@ h1 {
   scroll-snap-align:start;
 }
 .product-gallery.has-variants .product-image {
-  flex-basis:76%;
+  flex-basis:64%;
 }
 .product-image img {
   display:block;
@@ -569,12 +569,12 @@ h1 {
     font-size:19px;
   }
   .product-gallery {
-    gap:10px;
+    gap:7px;
     min-height:190px;
-    padding:10px;
+    padding:8px;
   }
   .product-gallery.has-variants .product-image {
-    flex-basis:80%;
+    flex-basis:64%;
   }
   .product-image img {
     height:190px;
@@ -663,7 +663,7 @@ h1 {
     height:140px;
   }
   .product-gallery.has-variants .product-image {
-    flex-basis:84%;
+    flex-basis:72%;
   }
   .product-gallery.has-variants .product-image img {
     height:150px;
