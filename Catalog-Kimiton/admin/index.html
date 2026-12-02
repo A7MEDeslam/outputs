@@ -160,6 +160,15 @@
     .color-input::-webkit-color-swatch-wrapper { padding: 0; }
     .color-input::-webkit-color-swatch { border: 0; border-radius: 6px; }
 
+    /* Login */
+    .login { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: var(--bg); padding: 16px; }
+    .login[hidden], [hidden] { display: none !important; }
+    .login-card { width: min(420px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 28px; text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+    .login-card img { width: 200px; height: auto; background: #fff; border-radius: 10px; padding: 8px 12px; }
+    .login-card h2 { margin: 0; font-size: 18px; }
+    .login-card p { margin: 0; color: var(--ink-2); }
+    .login-note { color: var(--danger) !important; font-size: 13px; min-height: 18px; }
+
     /* Toasts */
     .toasts { position: fixed; bottom: 20px; inset-inline-start: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 40; }
     .toast { background: var(--brand); color: #fff; padding: 11px 16px; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.25); animation: rise .2s ease; max-width: 340px; }
@@ -209,13 +218,23 @@
         </div>
         <div class="spacer"></div>
         <span class="status" id="status">All changes saved · تم الحفظ</span>
-        <button class="btn" id="export" type="button">Export JSON</button>
-        <button class="btn primary" id="save" type="button" disabled>Save · حفظ</button>
+        <button class="btn" id="export" type="button">Export Excel · تصدير إكسيل</button>
+        <button class="btn ghost" id="logout" type="button" hidden>Sign out · خروج</button>
       </header>
 
       <main class="content" id="content" aria-live="polite">
         <div class="empty">Loading… · جاري التحميل</div>
       </main>
+    </div>
+  </div>
+
+  <div class="login" id="login" hidden>
+    <div class="login-card">
+      <img src="../assets/logo-en.png" alt="Kimiton Electric" width="1100" height="420">
+      <h2>Catalog dashboard · لوحة الكتالوج</h2>
+      <p>Sign in with GitHub to edit the catalog. · سجّل دخول بحساب GitHub عشان تعدّل الكتالوج.</p>
+      <button class="btn primary" id="login-btn" type="button">Sign in with GitHub · دخول</button>
+      <p class="login-note" id="login-note"></p>
     </div>
   </div>
 
@@ -236,16 +255,38 @@
   <input type="file" id="file-input" accept="image/*" hidden>
   <div class="toasts" id="toasts" role="status"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script>
     (() => {
       'use strict';
 
       const DRAFT_KEY = 'kimiton-admin-draft-v1';
       const DEFAULT_SWATCH = '#b8c2bb';
+
+      // Where the catalog lives on GitHub, and the sign-in proxy (deployed on Vercel)
+      const GH = {
+        repo: 'A7MEDeslam/outputs',
+        branch: 'main',
+        base: 'Catalog-Kimiton',
+        oauth: 'https://YOUR-OAUTH-PROXY.vercel.app',
+      };
+      // On your own computer the dashboard saves through local-server.py; online it commits to GitHub
+      const IS_LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
+      const TOKEN_KEY = 'kimiton-gh-token';
+      const getToken = () => { try { return sessionStorage.getItem(TOKEN_KEY); } catch (_) { return null; } };
+      const previews = new Map(); // src -> data URL, so new images keep showing until the site rebuilds
       const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
       const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ESC[c]);
       const $ = sel => document.querySelector(sel);
       const isHex = v => /^#[0-9a-f]{6}$/i.test(v || '');
+
+      // Fixed spec names, so the same spec is written the same way on every product
+      const SPEC_LABELS = [
+        'Capacity · السعة', 'Power · الطاقة', 'Key features · المميزات', 'Voltage · الجهد',
+        'Frequency · التردد', 'Functions · الوظائف', 'Controls · التحكم', 'Speeds · السرعات',
+        'Attachments · الملحقات', 'Water tank · خزان المياه', 'Power cord · سلك الطاقة',
+        'Jar · الوعاء', 'Body / shaft · الهيكل / الذراع', 'Other · أخرى',
+      ];
 
       const state = {
         view: 'products',
@@ -261,6 +302,13 @@
 
       // ---------- Data ----------
       async function loadData() {
+        if (!IS_LOCAL) {
+          const [c, p] = await Promise.all([ghJson('data/categories.json'), ghJson('data/products.json')]);
+          state.categories = c.items;
+          state.products = p.items;
+          state.saved = snapshot();
+          return;
+        }
         let draft = null;
         try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (_) { draft = null; }
         if (draft && draft.categories && draft.products) {
@@ -289,17 +337,150 @@
         }
       }
 
-      function saveAll() {
-        if (!persistDraft()) return;
-        state.saved = snapshot();
-        refreshChrome();
-        toast('Saved as a local draft · تم الحفظ كمسودة على الجهاز');
+      // ---------- GitHub ----------
+      async function gh(path, options = {}) {
+        const res = await fetch(`https://api.github.com/repos/${GH.repo}/${path}`, {
+          ...options,
+          headers: {
+            Accept: 'application/vnd.github+json',
+            Authorization: `Bearer ${getToken()}`,
+            ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+          },
+        });
+        if (res.status === 401) {
+          try { sessionStorage.removeItem(TOKEN_KEY); } catch (_) { /* ignore */ }
+          throw new Error('Session expired, sign in again · انتهت الجلسة، سجّل دخول تاني');
+        }
+        if (res.status === 403 || res.status === 404) throw new Error('No access to the repo · مفيش صلاحية على الريبو');
+        if (!res.ok) throw new Error(`GitHub error ${res.status}`);
+        return res.json();
+      }
+
+      async function ghJson(file) {
+        const out = await gh(`contents/${GH.base}/${file}?ref=${GH.branch}`);
+        const bytes = Uint8Array.from(atob(out.content.replace(/\n/g, '')), ch => ch.charCodeAt(0));
+        return JSON.parse(new TextDecoder().decode(bytes));
+      }
+
+      function textToBase64(text) {
+        let binary = '';
+        new TextEncoder().encode(text).forEach(b => { binary += String.fromCharCode(b); });
+        return btoa(binary);
+      }
+
+      // One commit with every changed file, so the site rebuilds once
+      async function saveToGitHub() {
+        const files = [];
+        for (const p of state.products) {
+          for (const img of p.images || []) {
+            if (img.dataUrl) files.push({ path: img.src, base64: img.dataUrl.split(',')[1] });
+          }
+        }
+        const products = state.products.map(p => ({
+          ...p,
+          images: (p.images || []).map(({ dataUrl, ...rest }) => rest),
+        }));
+        files.push({ path: 'data/categories.json', base64: textToBase64(JSON.stringify({ items: state.categories }, null, 2) + '\n') });
+        files.push({ path: 'data/products.json', base64: textToBase64(JSON.stringify({ items: products }, null, 2) + '\n') });
+
+        const ref = await gh(`git/ref/heads/${GH.branch}`);
+        const head = await gh(`git/commits/${ref.object.sha}`);
+        const entries = [];
+        for (const f of files) {
+          const blob = await gh('git/blobs', { method: 'POST', body: JSON.stringify({ content: f.base64, encoding: 'base64' }) });
+          entries.push({ path: `${GH.base}/${f.path}`, mode: '100644', type: 'blob', sha: blob.sha });
+        }
+        const tree = await gh('git/trees', { method: 'POST', body: JSON.stringify({ base_tree: head.tree.sha, tree: entries }) });
+        const commit = await gh('git/commits', { method: 'POST', body: JSON.stringify({ message: 'Update catalog from dashboard', tree: tree.sha, parents: [ref.object.sha] }) });
+        await gh(`git/refs/heads/${GH.branch}`, { method: 'PATCH', body: JSON.stringify({ sha: commit.sha }) });
+
+        for (const p of state.products) {
+          for (const img of p.images || []) {
+            if (img.dataUrl) { previews.set(img.src, img.dataUrl); delete img.dataUrl; }
+          }
+        }
+      }
+
+      function showLogin(note = '') {
+        $('#login').hidden = false;
+        $('#login-note').textContent = note;
+      }
+
+      function githubLogin() {
+        const origin = new URL(GH.oauth).origin;
+        const popup = window.open(`${GH.oauth}/api/auth`, 'kimiton-login', 'width=620,height=720');
+        if (!popup) return showLogin('Allow pop-ups for this page · اسمح بالنوافذ المنبثقة');
+        const onMessage = event => {
+          if (event.origin !== origin) return;
+          const data = String(event.data);
+          const ok = /^authorization:github:success:(.+)$/.exec(data);
+          if (!ok && !data.startsWith('authorization:github:error:')) return;
+          window.removeEventListener('message', onMessage);
+          if (!ok) return showLogin('Sign-in failed · فشل الدخول');
+          try { sessionStorage.setItem(TOKEN_KEY, JSON.parse(ok[1]).token); } catch (_) { /* ignore */ }
+          boot();
+        };
+        window.addEventListener('message', onMessage);
+      }
+
+      // Saves images first, then the JSON files. Falls back to a browser draft
+      // when the local server is not running.
+      async function saveAll() {
+        $('#status').textContent = 'Saving… · جاري الحفظ';
+        try {
+          if (!IS_LOCAL) {
+            await saveToGitHub();
+            state.saved = snapshot();
+            toast('Published · تم النشر، الموقع بيتحدث خلال دقيقة');
+            return;
+          }
+          // 1) Upload any newly added images into assets/
+          for (const p of state.products) {
+            for (const img of p.images || []) {
+              if (!img.dataUrl) continue;
+              const name = img.src.split('/').pop();
+              const res = await fetch('/api/image', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, dataUrl: img.dataUrl }),
+              });
+              const out = await res.json();
+              if (!res.ok || !out.ok) throw new Error(out.error || 'image upload failed');
+              delete img.dataUrl;
+            }
+          }
+
+          // 2) Save the JSON files
+          const res = await fetch('/api/save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ categories: state.categories, products: state.products }),
+          });
+          const out = await res.json();
+          if (!res.ok || !out.ok) throw new Error(out.error || 'save failed');
+
+          state.saved = snapshot();
+          try { localStorage.removeItem(DRAFT_KEY); } catch (_) { /* ignore */ }
+          toast('Saved to the catalog files · تم الحفظ في ملفات الكتالوج');
+        } catch (error) {
+          if (IS_LOCAL && error instanceof TypeError) {
+            // Network error: the local server is not running
+            if (persistDraft()) {
+              state.saved = snapshot();
+              toast('Local server is off — saved as a browser draft · السيرفر المحلي مقفول، اتحفظ كمسودة');
+            }
+          } else {
+            toast(`Save failed: ${error.message} · فشل الحفظ`);
+          }
+        } finally {
+          refreshChrome();
+        }
       }
 
       // ---------- Helpers ----------
       const catById = id => state.categories.find(c => c.id === id);
       const productCountFor = id => state.products.filter(p => p.categoryId === id).length;
-      const imgSrc = img => img.dataUrl || ('../' + img.src);
+      const imgSrc = img => img.dataUrl || previews.get(img.src) || ('../' + img.src);
 
       function toast(msg) {
         const el = document.createElement('div');
@@ -311,9 +492,8 @@
 
       function refreshChrome() {
         const dirty = isDirty();
-        $('#save').disabled = !dirty;
         const st = $('#status');
-        st.textContent = dirty ? 'Unsaved changes · تغييرات غير محفوظة' : 'All changes saved · تم الحفظ';
+        st.textContent = dirty ? 'Not saved · لم يُحفظ' : 'All changes saved · تم الحفظ';
         st.classList.toggle('dirty', dirty);
         $('#count-products').textContent = state.products.length;
         $('#count-categories').textContent = state.categories.length;
@@ -444,6 +624,8 @@
         if (!(d.images || []).some(i => i.src || i.dataUrl)) issues.push('At least one image · صورة واحدة على الأقل');
         if (!(d.images || []).every(i => (i.src || i.dataUrl) ? i.color?.trim() : true)) issues.push('Color label for each image · اسم اللون لكل صورة');
         if (!(d.specs || []).some(s => s.label?.trim() && s.value?.trim())) issues.push('At least one spec · مواصفة واحدة على الأقل');
+        const labels = (d.specs || []).map(s => s.label?.trim()).filter(Boolean);
+        if (new Set(labels).size !== labels.length) issues.push('A spec is used twice · في مواصفة متكررة');
         return issues;
       }
 
@@ -500,7 +682,8 @@
               <button class="btn ghost sm danger" type="button" data-rm-spec="${i}">Remove · حذف</button>
             </div>
             <div class="grid-2">
-              <div class="field" style="margin:0"><label for="sp-l-${i}">Label · الاسم</label><input id="sp-l-${i}" type="text" data-spec="${i}" data-k="label" value="${esc(s.label)}" placeholder="Power · الطاقة"></div>
+              <div class="field" style="margin:0"><label for="sp-l-${i}">Label · الاسم</label><datalist id="spec-labels-${i}">${SPEC_LABELS.filter(l => l === s.label || !d.specs.some((o, j) => j !== i && o.label === l)).map(l => `<option value="${esc(l)}"></option>`).join('')}</datalist>
+                <input id="sp-l-${i}" type="text" list="spec-labels-${i}" autocomplete="off" data-spec="${i}" data-k="label" value="${esc(s.label)}" placeholder="Choose or type a new name · اختار أو اكتب اسم جديد"></div>
               <div class="field" style="margin:0"><label for="sp-v-${i}">Value · القيمة</label><input id="sp-v-${i}" type="text" data-spec="${i}" data-k="value" value="${esc(s.value)}" placeholder="1850–2200 W"></div>
             </div>
           </div>`).join('');
@@ -579,7 +762,7 @@
         else state.products[state.editIndex] = d;
         closeDrawer();
         render();
-        toast('Product updated · تم تحديث المنتج — اضغط Save للحفظ');
+        saveAll();
       }
 
       // Image handling: the file is shown right away. Its path is assets/<name>,
@@ -630,7 +813,7 @@
         else state.categories[idx] = c;
         closeDrawer();
         render();
-        toast('Category updated · تم تحديث الكاتيجوري — اضغط Save للحفظ');
+        saveAll();
       }
 
       // ---------- Events ----------
@@ -649,7 +832,7 @@
         if (t.dataset.edit !== undefined) return openProductEditor(+t.dataset.edit);
         if (t.dataset.delete !== undefined) {
           const p = state.products[+t.dataset.delete];
-          if (confirm(`Delete ${p.code}? · امسح ${p.code}؟`)) { state.products.splice(+t.dataset.delete, 1); render(); toast('Deleted — press Save · اتمسح، اضغط Save'); }
+          if (confirm(`Delete ${p.code}? · امسح ${p.code}؟`)) { state.products.splice(+t.dataset.delete, 1); render(); saveAll(); }
           return;
         }
         if (t.tagName === 'TR' && t.dataset.index !== undefined && state.view === 'products') return openProductEditor(+t.dataset.index);
@@ -659,7 +842,7 @@
           const c = state.categories[+t.dataset.catDelete];
           const n = productCountFor(c.id);
           if (n) return toast(`Can't delete: ${n} product(s) use it · فيه منتجات تابعة لها`);
-          if (confirm(`Delete category ${c.en}?`)) { state.categories.splice(+t.dataset.catDelete, 1); render(); toast('Deleted — press Save · اتمسح، اضغط Save'); }
+          if (confirm(`Delete category ${c.en}?`)) { state.categories.splice(+t.dataset.catDelete, 1); render(); saveAll(); }
           return;
         }
 
@@ -700,6 +883,7 @@
       document.addEventListener('change', e => {
         const el = e.target;
         if (el.id === 'f-cat' && state.draft) { state.draft.categoryId = el.value; return refreshDrawerState(); }
+        if (el.dataset.spec !== undefined && state.draft) { state.draft.specs[+el.dataset.spec][el.dataset.k] = el.value; return refreshDrawerState(); }
         if (el.id === 'file-input' && state.dropIndex !== null) {
           handleImageFile(el.files[0], state.dropIndex);
           el.value = '';
@@ -735,19 +919,33 @@
       $('#scrim').addEventListener('click', closeDrawer);
       document.addEventListener('keydown', e => {
         if (e.key === 'Escape') closeDrawer();
-        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (isDirty()) saveAll(); }
       });
 
-      $('#save').addEventListener('click', saveAll);
-      $('#export').addEventListener('click', () => {
-        const blob = new Blob([JSON.stringify({ categories: state.categories, products: state.products }, null, 2)], { type: 'application/json' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'catalog-export.json';
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      });
-      window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
+      // Excel export: one sheet for products, one for categories
+      function exportExcel() {
+        if (!window.XLSX) return toast('Excel library did not load · مكتبة الإكسيل ماتحمّلتش، اتأكد من النت');
+        const productRows = [[
+          'Category (English)', 'Category (Arabic)', 'Model code', 'Name (English)', 'Name (Arabic)',
+          'Subtitle', 'Unit wholesale price', 'Pieces per carton', 'Colors', 'Image files', 'Specs',
+        ]].concat(state.products.map(p => {
+          const cat = catById(p.categoryId);
+          return [
+            cat?.en || '', cat?.ar || '', p.code, p.nameEn || '', p.nameAr || '',
+            p.subtitle || '', p.unitPrice || '', p.piecesPerCarton || '',
+            (p.images || []).map(i => i.color).filter(Boolean).join(' | '),
+            (p.images || []).map(i => i.src).filter(Boolean).join(' | '),
+            (p.specs || []).map(s => `${s.label}: ${s.value}`).join(' | '),
+          ];
+        }));
+        const categoryRows = [['ID', 'Name (English)', 'Name (Arabic)', 'Note', 'Products']]
+          .concat(state.categories.map(c => [c.id, c.en, c.ar, c.note || '', productCountFor(c.id)]));
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(productRows), 'Products');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(categoryRows), 'Categories');
+        XLSX.writeFile(wb, `kimiton-catalog-${new Date().toISOString().slice(0, 10)}.xlsx`);
+      }
+      $('#export').addEventListener('click', exportExcel);
 
       document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => {
         state.view = b.dataset.view;
@@ -756,12 +954,25 @@
       }));
 
       // ---------- Boot ----------
-      loadData().then(() => {
-        render();
-        if (localStorage.getItem(DRAFT_KEY)) toast('Loaded your saved local draft · تم تحميل المسودة المحفوظة');
-      }).catch(err => {
-        $('#content').innerHTML = `<div class="empty">Could not load the catalog data. Open the site through the local server (start-preview.command). · تعذر تحميل البيانات، افتح الموقع من السيرفر المحلي.<br><small>${esc(err.message)}</small></div>`;
+      function boot() {
+        if (!IS_LOCAL && !getToken()) return showLogin();
+        $('#login').hidden = true;
+        $('#logout').hidden = IS_LOCAL;
+        return loadData().then(() => {
+          render();
+          if (IS_LOCAL && localStorage.getItem(DRAFT_KEY)) toast('Loaded your saved local draft · تم تحميل المسودة المحفوظة');
+        }).catch(err => {
+          if (!IS_LOCAL && !getToken()) return showLogin(err.message);
+          $('#content').innerHTML = `<div class="empty">Could not load the catalog data. · تعذر تحميل البيانات.<br><small>${esc(err.message)}</small></div>`;
+        });
+      }
+
+      $('#login-btn').addEventListener('click', githubLogin);
+      $('#logout').addEventListener('click', () => {
+        try { sessionStorage.removeItem(TOKEN_KEY); } catch (_) { /* ignore */ }
+        location.reload();
       });
+      boot();
     })();
   </script>
 </body>

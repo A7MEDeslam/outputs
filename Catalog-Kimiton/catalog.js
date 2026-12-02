@@ -1,4 +1,4 @@
-/* Renders the bilingual product catalog and keeps browser edits local to this device. */
+/* Renders the bilingual product catalog as a read-only page for customers. */
 (async () => {
   const [categories, products] = await Promise.all([
     fetch('data/categories.json').then(response => response.json()).then(data => data.items),
@@ -10,13 +10,12 @@
       products: products.filter(product => product.categoryId === category.id)
     }))
   };
-  const storageKey = 'kimiton-catalog-edits-v2';
   const coverImages = catalog.categories.flatMap(category =>
     category.products.flatMap(product => product.images)
   );
 
   const esc = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-  const editable = (key, value, extra='') => `<span data-edit-key="${esc(key)}" contenteditable="true" ${extra}>${esc(value)}</span>`;
+  const editable = (key, value, extra='') => `<span ${extra}>${esc(value)}</span>`;
 
   document.getElementById('cover-grid').innerHTML = coverImages.map((image, i) =>
     `<figure><img src="${esc(image.src)}" alt="${esc(image.alt)}" loading="${i < 3 ? 'eager' : 'lazy'}"></figure>`
@@ -62,8 +61,8 @@
           ${renderColors(product.images)}
           <ul class="specs">${specs}</ul>
           <div class="commercial-fields">
-            <div class="field"><label for="price-${esc(product.code)}">Unit wholesale price · سعر الوحدة بالجملة</label><input id="price-${esc(product.code)}" data-edit-key="${esc(baseKey)}-price" aria-label="Unit wholesale price" value="${esc(product.unitPrice ?? '')}"></div>
-            <div class="field"><label for="carton-${esc(product.code)}">Pieces / carton · العدد في الكرتون</label><input id="carton-${esc(product.code)}" data-edit-key="${esc(baseKey)}-carton" aria-label="Pieces per carton" value="${esc(product.piecesPerCarton ?? '')}"></div>
+            <div class="field"><span class="field-label">Unit wholesale price · سعر الوحدة بالجملة</span><span class="field-value">${esc(product.unitPrice || '—')}</span></div>
+            <div class="field"><span class="field-label">Pieces / carton · العدد في الكرتون</span><span class="field-value">${esc(product.piecesPerCarton || '—')}</span></div>
           </div>
         </div>
       </article>`;
@@ -176,32 +175,8 @@
     });
   }
 
-  function restoreEdits() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
-      document.querySelectorAll('[data-edit-key]').forEach(element => {
-        const value = saved[element.dataset.editKey];
-        if (value === undefined) return;
-        if (element.matches('input')) element.value = value;
-        else element.innerHTML = value;
-      });
-    } catch (error) {
-      console.warn('Saved catalog edits could not be restored.', error);
-    }
-  }
-
-  function saveEdits() {
-    const values = {};
-    document.querySelectorAll('[data-edit-key]').forEach(element => {
-      values[element.dataset.editKey] = element.matches('input') ? element.value : element.innerHTML;
-    });
-    try { localStorage.setItem(storageKey, JSON.stringify(values)); }
-    catch (error) { console.warn('Catalog edits could not be saved in this browser.', error); }
-  }
-
   syncStickyOffset();
   wireColorOptions();
-  restoreEdits();
   updateActiveCategory();
   window.addEventListener('resize', () => {
     syncStickyOffset();
@@ -210,8 +185,5 @@
   window.addEventListener('scroll', scheduleActiveCategoryUpdate, { passive: true });
   nav.addEventListener('click', event => {
     if (event.target.closest('a')) scheduleActiveCategoryUpdate();
-  });
-  document.addEventListener('input', event => {
-    if (event.target.matches('[data-edit-key]')) saveEdits();
   });
 })();

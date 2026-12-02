@@ -1,0 +1,6 @@
+{
+  "name": "kimiton-oauth-proxy",
+  "private": true,
+  "description": "GitHub OAuth sign-in for the Kimiton catalog dashboard (Vercel functions)",
+  "engines": { "node": ">=18" }
+}

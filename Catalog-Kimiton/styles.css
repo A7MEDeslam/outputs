@@ -702,3 +702,7 @@ h1 {
     padding-bottom:12px;
   }
 }
+
+/* Read-only commercial fields (customer view) */
+.commercial-fields .field-label { display:block; font-size:12px; font-weight:600; color:#4a5557; margin-bottom:6px; }
+.commercial-fields .field-value { display:block; min-height:40px; padding:10px 12px; border:1px solid #d7dfdb; border-radius:8px; background:#fff; }
