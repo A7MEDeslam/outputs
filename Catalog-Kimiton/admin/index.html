@@ -639,7 +639,8 @@
         if (!d.nameAr?.trim()) issues.push('Name (Arabic) · الاسم بالعربي');
         if (!d.categoryId) issues.push('Category · الكاتيجوري');
         if (!(d.images || []).some(i => i.src || i.dataUrl)) issues.push('At least one image · صورة واحدة على الأقل');
-        if (!(d.images || []).every(i => (i.src || i.dataUrl) ? i.color?.trim() : true)) issues.push('Color label for each image · اسم اللون لكل صورة');
+        const firstImage = (d.images || []).find(i => i.src || i.dataUrl);
+        if (firstImage && !firstImage.color?.trim()) issues.push('Color name for the first image · اسم اللون للصورة الأولى');
         if (!(d.specs || []).some(s => s.label?.trim() && s.value?.trim())) issues.push('At least one spec · مواصفة واحدة على الأقل');
         const labels = (d.specs || []).map(s => s.label?.trim()).filter(Boolean);
         if (new Set(labels).size !== labels.length) issues.push('A spec is used twice · في مواصفة متكررة');
@@ -676,13 +677,13 @@
           return `
             <div class="block">
               <div class="block-head">
-                <strong>Color ${i + 1} · اللون ${i + 1}</strong>
+                <strong>Image ${i + 1} · صورة ${i + 1}</strong>
                 <button class="btn ghost sm danger" type="button" data-rm-img="${i}" ${d.images.length <= 1 ? 'disabled' : ''}>Remove · حذف</button>
               </div>
-              <button class="dropzone" type="button" data-drop="${i}" aria-label="Choose or drop image for color ${i + 1}">${preview}</button>
+              <button class="dropzone" type="button" data-drop="${i}" aria-label="Choose or drop image ${i + 1}">${preview}</button>
               ${img.src ? `<div class="file-name">${esc(img.src)}</div>` : ''}
               <div class="color-row" style="margin-top:12px">
-                <div class="field" style="margin:0"><label for="img-color-${i}">Color name · اسم اللون</label>
+                <div class="field" style="margin:0"><label for="img-color-${i}">Color name · اسم اللون${i > 0 ? ` <span style="font-weight:400;color:var(--muted)">(optional for extra photos · اختياري للصور الإضافية)</span>` : ''}</label>
                   <input id="img-color-${i}" type="text" data-img="${i}" data-k="color" value="${esc(img.color)}" placeholder="Silver · فضي"></div>
                 <div class="field" style="margin:0"><label for="img-swatch-${i}">Swatch · الدائرة</label>
                   <input id="img-swatch-${i}" class="color-input" type="color" data-img="${i}" data-k="swatch" value="${isHex(img.swatch) ? img.swatch : DEFAULT_SWATCH}"></div>
@@ -734,8 +735,8 @@
           </section>
 
           <section class="section">
-            <div class="section-head"><h3>Images & colors · الصور والألوان</h3><span>one image per color</span>
-              <button class="btn sm" type="button" id="add-img">+ Add color · لون</button></div>
+            <div class="section-head"><h3>Images & colors · الصور والألوان</h3><span>add as many photos as you need · ضيف صور زي ما تحب</span>
+              <button class="btn sm" type="button" id="add-img">+ Add image · صورة</button></div>
             ${images}
           </section>
 
@@ -771,6 +772,7 @@
         d.unitPrice = (d.unitPrice || '').trim();
         d.piecesPerCarton = (d.piecesPerCarton || '').trim();
         d.images = d.images.filter(i => i.src || i.dataUrl);
+        d.images.forEach(i => { i.color = (i.color || '').trim(); if (!i.color) { delete i.swatch; delete i.color; } });
         d.specs = d.specs.filter(s => s.label.trim() || s.value.trim());
         if (!d.subtitle) delete d.subtitle;
         if (!d.unitPrice) delete d.unitPrice;
