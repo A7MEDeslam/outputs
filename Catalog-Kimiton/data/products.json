@@ -31,7 +31,9 @@
           "label": "Voltage · الجهد",
           "value": "220–240 V, 50–60 Hz"
         }
-      ]
+      ],
+      "unitPrice": "1000",
+      "piecesPerCarton": "12"
     },
     {
       "categoryId": "kettles",
