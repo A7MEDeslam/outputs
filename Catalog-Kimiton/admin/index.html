@@ -99,6 +99,7 @@
     .tag.warn { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
     .swatches { display: flex; gap: 4px; }
     .swatches span { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); }
+    .price { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .row-actions { display: flex; justify-content: flex-end; gap: 4px; }
     .empty { padding: 48px 16px; text-align: center; color: var(--muted); }
 
@@ -193,7 +194,7 @@
       tbody tr:last-child { border-bottom: 0; }
       td { border: 0; padding: 0; }
       td.col-thumb { grid-row: span 3; }
-      td.col-cat, td.col-colors, td.col-specs { display: none; }
+      td.col-cat, td.col-price, td.col-colors, td.col-specs { display: none; }
       td.col-actions { grid-column: 3; grid-row: 1; }
       .grid-2, .color-row { grid-template-columns: 1fr; }
     }
@@ -524,6 +525,7 @@
               <td><div class="name-en">${esc(p.nameEn)}</div><div class="name-ar" dir="rtl">${esc(p.nameAr)}</div></td>
               <td><span class="code">${esc(p.code)}</span></td>
               <td class="col-cat"><span class="tag">${esc(catById(p.categoryId)?.en || '—')}</span></td>
+              <td class="col-price"><span class="price">${p.unitPrice ? esc(p.unitPrice) : '<span class="tag">—</span>'}</span></td>
               <td class="col-colors"><div class="swatches">${swatches || '<span class="tag">—</span>'}</div></td>
               <td class="col-specs">${missing ? `<span class="tag warn">${missing} missing</span>` : `<span class="tag green">${(p.specs || []).length} specs</span>`}</td>
               <td class="col-actions"><div class="row-actions">
@@ -546,7 +548,7 @@
           <div class="card">
             ${list.length ? `
             <table>
-              <thead><tr><th class="col-thumb">Image</th><th>Name</th><th>Code</th><th class="col-cat">Category</th><th class="col-colors">Colors</th><th class="col-specs">Status</th><th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead>
+              <thead><tr><th class="col-thumb">Image</th><th>Name</th><th>Code</th><th class="col-cat">Category</th><th class="col-price">Price · السعر</th><th class="col-colors">Colors</th><th class="col-specs">Status</th><th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead>
               <tbody>${rows}</tbody>
             </table>` : `<div class="empty">No products match this filter · لا توجد منتجات مطابقة</div>`}
           </div>`;
