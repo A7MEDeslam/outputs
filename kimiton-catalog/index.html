@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202b2e">
+  <title>Kimiton | Wholesale Catalog Preview</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="catalog-data.js" defer></script>
+  <script src="catalog.js" defer></script>
+</head>
+<body>
+  <div class="toolbar">
+    <div><strong>KIMITON</strong><small> · Editable wholesale catalog preview</small></div>
+    <button class="print-button" type="button" onclick="window.print()">Print preview</button>
+  </div>
+
+  <main class="sheet">
+    <header class="hero">
+      <div class="hero-copy">
+        <div class="brand">Kimi<em>ton</em> <span>| كيميتون</span></div>
+        <div class="tagline" data-edit-key="tagline" contenteditable="true">Small Home Appliances · الأجهزة المنزلية الصغيرة</div>
+        <div class="hero-title">
+          <h1 data-edit-key="title-en" contenteditable="true">Wholesale Quotation Catalog</h1>
+          <div class="arabic-title" dir="rtl" data-edit-key="title-ar" contenteditable="true">كتالوج عرض أسعار للبيع بالجملة</div>
+          <p data-edit-key="subtitle" contenteditable="true">For Companies &amp; Appliance Shops<br><span dir="rtl">للشركات ومحلات الأجهزة الكهربائية</span></p>
+        </div>
+      </div>
+      <div class="cover-art"><div class="cover-grid" id="cover-grid" aria-label="Product preview"></div></div>
+    </header>
+
+    <section class="intro">
+      <div class="section-head"><span>Product Categories</span><span class="arabic-title" dir="rtl">فئات المنتجات</span></div>
+      <p data-edit-key="intro" contenteditable="true">Kimiton small home appliances for wholesale · أجهزة كيميتون المنزلية الصغيرة للبيع بالجملة</p>
+    </section>
+
+    <nav class="category-nav" id="category-nav" aria-label="Product categories"></nav>
+    <div class="catalog" id="catalog"></div>
+
+    <footer class="footer">
+      <div><strong>Kimiton Small Home Appliances</strong><br><span dir="rtl">الأجهزة المنزلية الصغيرة كيميتون</span></div>
+      <div data-edit-key="footer-contact" contenteditable="true">Quotation date · تاريخ عرض السعر: ____________________<br>Contact · للتواصل: ____________________</div>
+      <div class="edit-hint">Click text to edit · اضغط على النص للتعديل</div>
+    </footer>
+  </main>
+</body>
+</html>
