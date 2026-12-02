@@ -1,8 +1,8 @@
 /* Renders the bilingual product catalog and keeps browser edits local to this device. */
 (async () => {
   const [categories, products] = await Promise.all([
-    fetch('data/categories.json').then(response => response.json()),
-    fetch('data/products.json').then(response => response.json())
+    fetch('data/categories.json').then(response => response.json()).then(data => data.items),
+    fetch('data/products.json').then(response => response.json()).then(data => data.items)
   ]);
   const catalog = {
     categories: categories.map(category => ({
@@ -42,7 +42,7 @@
 
   function renderProduct(product, categoryId) {
     const baseKey = `${categoryId}-${product.code}`;
-    const specs = product.specs.map(([label, value], i) => `
+    const specs = product.specs.map(({ label, value }, i) => `
       <li><b>${editable(`${baseKey}-label-${i}`, label)}</b>${editable(`${baseKey}-spec-${i}`, value)}</li>
     `).join('');
     return `

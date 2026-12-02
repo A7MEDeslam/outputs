@@ -1,0 +1,73 @@
+# Decap CMS configuration for the Kimiton catalog dashboard.
+# Paths are relative to the repository root (the folder that contains Catalog-Kimiton/).
+local_backend: true
+
+backend:
+  name: github
+  repo: A7MEDeslam/outputs
+  branch: main
+  # GitHub login needs an OAuth proxy. Set this when it is deployed (phase 3).
+  base_url: https://YOUR-OAUTH-PROXY.example.com
+  auth_endpoint: api/auth
+
+logo_url: ../assets/logo-en.png
+
+media_folder: Catalog-Kimiton/assets
+public_folder: assets
+
+collections:
+  - name: catalog
+    label: Catalog · الكتالوج
+    files:
+      - name: categories
+        label: Categories · الكاتيجوريز
+        file: Catalog-Kimiton/data/categories.json
+        format: json
+        fields:
+          - label: Categories
+            name: items
+            widget: list
+            summary: "{{en}} · {{ar}}"
+            fields:
+              - { label: ID (lowercase, no spaces), name: id, widget: string, hint: "Used in the page link, e.g. kettles" }
+              - { label: Name (English), name: en, widget: string }
+              - { label: Name (Arabic), name: ar, widget: string }
+              - { label: Note (optional), name: note, widget: text, required: false }
+
+      - name: products
+        label: Products · المنتجات
+        file: Catalog-Kimiton/data/products.json
+        format: json
+        fields:
+          - label: Products
+            name: items
+            widget: list
+            summary: "{{code}} · {{nameEn}}"
+            fields:
+              - label: Category · الكاتيجوري
+                name: categoryId
+                widget: relation
+                collection: catalog
+                file: categories
+                value_field: "items.*.id"
+                search_fields: ["items.*.en"]
+                display_fields: ["items.*.en"]
+              - { label: Model code, name: code, widget: string }
+              - { label: Name (English), name: nameEn, widget: string }
+              - { label: Name (Arabic), name: nameAr, widget: string }
+              - { label: Subtitle (optional), name: subtitle, widget: string, required: false }
+              - label: Images & colors · الصور والألوان
+                name: images
+                widget: list
+                fields:
+                  - { label: Image, name: src, widget: image }
+                  - { label: Alt text, name: alt, widget: string }
+                  - { label: Color label, name: color, widget: string, required: false }
+                  - { label: Swatch (hex or CSS gradient), name: swatch, widget: string, required: false }
+              - label: Specs · المواصفات
+                name: specs
+                widget: list
+                summary: "{{label}}"
+                fields:
+                  - { label: Label, name: label, widget: string }
+                  - { label: Value, name: value, widget: text }
