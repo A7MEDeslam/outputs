@@ -24,11 +24,12 @@
       --green-2: #6fd39a;
       --danger: #b42318;
       --danger-soft: #fdecea;
+      --amber: #a15c00;
       --radius: 12px;
       --shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 16px rgba(16,24,40,.06);
     }
     @media (prefers-color-scheme: dark) {
-      :root:not([data-theme="light"]) { --ink:#e8eeec; --ink-2:#b9c4c1; --muted:#8c9896; --line:#2b3538; --bg:#121819; --panel:#1a2224; --green-soft:#17301f; --danger-soft:#3a1d1a; }
+      :root:not([data-theme="light"]) { --ink:#e8eeec; --ink-2:#b9c4c1; --muted:#8c9896; --line:#2b3538; --bg:#121819; --panel:#1a2224; --green-soft:#17301f; --danger-soft:#3a1d1a; --amber:#f0b35a; }
     }
     * { box-sizing: border-box; }
     html, body { height: 100%; }
@@ -36,6 +37,7 @@
     button, input, select, textarea { font: inherit; color: inherit; }
     button { cursor: pointer; }
     img { display: block; max-width: 100%; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
     /* Layout */
     .app { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
@@ -54,7 +56,7 @@
     .topbar .sub { color: var(--muted); font-size: 13px; }
     .topbar .spacer { flex: 1; }
     .status { font-size: 13px; color: var(--muted); }
-    .status.dirty { color: #a15c00; font-weight: 600; }
+    .status.dirty { color: var(--amber); font-weight: 600; }
 
     .content { padding: 24px 28px 60px; }
 
@@ -67,10 +69,11 @@
     .btn.ghost { background: transparent; border-color: transparent; color: var(--ink-2); }
     .btn.danger { color: var(--danger); }
     .btn.sm { padding: 6px 10px; font-size: 13px; }
-    .btn:focus-visible, .nav-btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .chip:focus-visible, .tab:focus-visible { outline: 3px solid color-mix(in srgb, var(--green) 40%, transparent); outline-offset: 1px; }
+    .btn:focus-visible, .nav-btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .chip:focus-visible, .dropzone:focus-visible { outline: 3px solid color-mix(in srgb, var(--green) 40%, transparent); outline-offset: 1px; }
 
     /* Toolbar */
     .toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+    .toolbar .spacer { flex: 1; }
     .search { flex: 1; min-width: 220px; position: relative; }
     .search input { width: 100%; padding: 10px 14px 10px 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }
     .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
@@ -93,6 +96,7 @@
     .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; white-space: nowrap; }
     .tag { display: inline-block; white-space: nowrap; font-size: 12px; padding: 2px 9px; border-radius: 99px; background: var(--bg); color: var(--ink-2); border: 1px solid var(--line); }
     .tag.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+    .tag.warn { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
     .swatches { display: flex; gap: 4px; }
     .swatches span { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); }
     .row-actions { display: flex; justify-content: flex-end; gap: 4px; }
@@ -110,32 +114,51 @@
     /* Drawer */
     .scrim { position: fixed; inset: 0; background: rgba(12,18,20,.42); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
     .scrim.open { opacity: 1; pointer-events: auto; }
-    .drawer { position: fixed; top: 0; bottom: 0; inset-inline-end: 0; width: min(560px, 100vw); background: var(--panel); box-shadow: -12px 0 40px rgba(0,0,0,.2); transform: translateX(105%); transition: transform .25s ease; z-index: 21; display: flex; flex-direction: column; }
+    .drawer { position: fixed; top: 0; bottom: 0; inset-inline-end: 0; width: min(620px, 100vw); background: var(--panel); box-shadow: -12px 0 40px rgba(0,0,0,.2); transform: translateX(105%); transition: transform .25s ease; z-index: 21; display: flex; flex-direction: column; }
     [dir="rtl"] .drawer { transform: translateX(-105%); }
     .drawer.open { transform: none; }
     .drawer header { padding: 18px 22px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
     .drawer header h2 { margin: 0; font-size: 17px; flex: 1; }
-    .drawer .body { padding: 20px 22px; overflow-y: auto; flex: 1; }
+    .drawer .body { padding: 6px 22px 22px; overflow-y: auto; flex: 1; }
     .drawer footer { padding: 14px 22px; border-top: 1px solid var(--line); display: flex; gap: 10px; justify-content: flex-end; align-items: center; }
     .drawer footer .hint { margin-inline-end: auto; color: var(--muted); font-size: 12.5px; }
-    .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
-    .tab { background: none; border: 0; padding: 10px 12px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 600; }
-    .tab[aria-selected="true"] { color: var(--green); border-bottom-color: var(--green); }
+
+    .checklist { margin: 14px 0 4px; padding: 12px 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
+    .checklist.ok { background: var(--green-soft); border-color: transparent; }
+    .checklist strong { display: block; font-size: 13px; margin-bottom: 4px; }
+    .checklist ul { margin: 0; padding-inline-start: 18px; font-size: 13px; color: var(--danger); }
+    .checklist.ok strong { color: var(--green); }
+
+    .section { margin-top: 22px; }
+    .section-head { display: flex; align-items: baseline; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 14px; }
+    .section-head h3 { margin: 0; font-size: 14px; }
+    .section-head span { color: var(--muted); font-size: 12.5px; }
+    .section-head .btn { margin-inline-start: auto; }
 
     /* Form */
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; min-width: 0; }
     .field label, .field .label { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
     .field .help { font-size: 12px; color: var(--muted); }
-    .field input, .field select, .field textarea { border: 1px solid var(--line); background: var(--bg); border-radius: 9px; padding: 9px 11px; width: 100%; }
+    .field input[type="text"], .field input:not([type]), .field select, .field textarea { border: 1px solid var(--line); background: var(--bg); border-radius: 9px; padding: 9px 11px; width: 100%; }
     .field textarea { min-height: 70px; resize: vertical; }
     .field input.invalid { border-color: var(--danger); background: var(--danger-soft); }
-    .err { color: var(--danger); font-size: 12px; }
     .block { border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 12px; background: color-mix(in srgb, var(--bg) 50%, var(--panel)); }
-    .block-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .block-head { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
     .block-head strong { flex: 1; font-size: 13px; }
-    .preview-img { width: 100%; height: 150px; object-fit: contain; background: #fff; border-radius: 8px; border: 1px solid var(--line); padding: 8px; }
     .add-line { width: 100%; border: 1px dashed #b8c4c1; background: transparent; padding: 10px; border-radius: 10px; color: var(--green); font-weight: 600; }
+
+    /* Image dropzone */
+    .dropzone { width: 100%; min-height: 150px; border: 2px dashed #b8c4c1; border-radius: 10px; background: var(--panel); display: grid; place-items: center; padding: 10px; color: var(--muted); text-align: center; transition: border-color .15s, background .15s; }
+    .dropzone:hover, .dropzone.over { border-color: var(--green); background: var(--green-soft); color: var(--green); }
+    .dropzone img { max-height: 170px; object-fit: contain; }
+    .dropzone .big { display: block; font-weight: 600; color: var(--ink-2); }
+    .dropzone .small { display: block; font-size: 12px; }
+    .file-name { font-size: 12px; color: var(--muted); margin-top: 6px; word-break: break-all; }
+    .color-row { display: grid; grid-template-columns: 1fr 96px; gap: 12px; align-items: end; }
+    .color-input { width: 100%; height: 40px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); padding: 4px; cursor: pointer; }
+    .color-input::-webkit-color-swatch-wrapper { padding: 0; }
+    .color-input::-webkit-color-swatch { border: 0; border-radius: 6px; }
 
     /* Toasts */
     .toasts { position: fixed; bottom: 20px; inset-inline-start: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 40; }
@@ -163,7 +186,7 @@
       td.col-thumb { grid-row: span 3; }
       td.col-cat, td.col-colors, td.col-specs { display: none; }
       td.col-actions { grid-column: 3; grid-row: 1; }
-      .grid-2 { grid-template-columns: 1fr; }
+      .grid-2, .color-row { grid-template-columns: 1fr; }
     }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   </style>
@@ -182,7 +205,7 @@
         <button class="btn ghost sm menu-btn" id="menu" type="button" aria-label="Open menu">☰</button>
         <div>
           <h1 id="page-title">Products</h1>
-          <div class="sub" id="page-sub">Manage models, colors and specs · إدارة الموديلات والألوان والمواصفات</div>
+          <div class="sub" id="page-sub"></div>
         </div>
         <div class="spacer"></div>
         <span class="status" id="status">All changes saved · تم الحفظ</span>
@@ -210,6 +233,7 @@
     </footer>
   </aside>
 
+  <input type="file" id="file-input" accept="image/*" hidden>
   <div class="toasts" id="toasts" role="status"></div>
 
   <script>
@@ -217,10 +241,11 @@
       'use strict';
 
       const DRAFT_KEY = 'kimiton-admin-draft-v1';
+      const DEFAULT_SWATCH = '#b8c2bb';
       const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
       const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ESC[c]);
       const $ = sel => document.querySelector(sel);
-      const uid = () => Math.random().toString(36).slice(2, 9);
+      const isHex = v => /^#[0-9a-f]{6}$/i.test(v || '');
 
       const state = {
         view: 'products',
@@ -228,10 +253,10 @@
         cat: 'all',
         categories: [],
         products: [],
-        saved: null,      // last saved snapshot (JSON string)
-        draft: null,      // editing copy inside the drawer
-        editIndex: null,  // index in products, or -1 for new
-        tab: 'general',
+        saved: null,
+        draft: null,
+        editIndex: null,
+        dropIndex: null,
       };
 
       // ---------- Data ----------
@@ -255,27 +280,33 @@
       const isDirty = () => snapshot() !== state.saved;
 
       function persistDraft() {
-        try { localStorage.setItem(DRAFT_KEY, snapshot()); } catch (_) { /* storage full or blocked */ }
+        try {
+          localStorage.setItem(DRAFT_KEY, snapshot());
+          return true;
+        } catch (_) {
+          toast('Draft is too large for this browser · المسودة كبيرة، جرب تصدّر JSON');
+          return false;
+        }
       }
 
       function saveAll() {
+        if (!persistDraft()) return;
         state.saved = snapshot();
-        persistDraft();
         refreshChrome();
         toast('Saved as a local draft · تم الحفظ كمسودة على الجهاز');
       }
 
       // ---------- Helpers ----------
       const catById = id => state.categories.find(c => c.id === id);
-      const catLabel = id => { const c = catById(id); return c ? `${c.en} · ${c.ar}` : '—'; };
       const productCountFor = id => state.products.filter(p => p.categoryId === id).length;
+      const imgSrc = img => img.dataUrl || ('../' + img.src);
 
       function toast(msg) {
         const el = document.createElement('div');
         el.className = 'toast';
         el.textContent = msg;
         $('#toasts').appendChild(el);
-        setTimeout(() => el.remove(), 3200);
+        setTimeout(() => el.remove(), 3600);
       }
 
       function refreshChrome() {
@@ -292,7 +323,7 @@
       // ---------- Products view ----------
       function renderProducts() {
         $('#page-title').textContent = 'Products · المنتجات';
-        $('#page-sub').textContent = 'Manage models, colors and specs · إدارة الموديلات والألوان والمواصفات';
+        $('#page-sub').textContent = 'Models, colors, specs and wholesale details · الموديلات والألوان والمواصفات والأسعار';
 
         const q = state.query.trim().toLowerCase();
         const list = state.products.map((p, index) => ({ p, index })).filter(({ p }) => {
@@ -302,20 +333,21 @@
         });
 
         const chips = [{ id: 'all', label: 'All · الكل', n: state.products.length }]
-          .concat(state.categories.map(c => ({ id: c.id, label: `${c.en}`, n: productCountFor(c.id) })))
+          .concat(state.categories.map(c => ({ id: c.id, label: c.en, n: productCountFor(c.id) })))
           .map(c => `<button class="chip" type="button" data-cat="${esc(c.id)}" aria-pressed="${state.cat === c.id}">${esc(c.label)}<span class="n">${c.n}</span></button>`).join('');
 
         const rows = list.map(({ p, index }) => {
-          const img = p.images?.[0]?.src || '';
+          const first = p.images?.[0];
           const swatches = (p.images || []).filter(i => i.swatch).map(i => `<span title="${esc(i.color)}" style="background:${esc(i.swatch)}"></span>`).join('');
+          const missing = productIssues(p).length;
           return `
             <tr data-index="${index}">
-              <td class="col-thumb">${img ? `<img class="thumb" src="../${esc(img)}" alt="" loading="lazy">` : ''}</td>
+              <td class="col-thumb">${first ? `<img class="thumb" src="${esc(imgSrc(first))}" alt="" loading="lazy">` : ''}</td>
               <td><div class="name-en">${esc(p.nameEn)}</div><div class="name-ar" dir="rtl">${esc(p.nameAr)}</div></td>
               <td><span class="code">${esc(p.code)}</span></td>
               <td class="col-cat"><span class="tag">${esc(catById(p.categoryId)?.en || '—')}</span></td>
               <td class="col-colors"><div class="swatches">${swatches || '<span class="tag">—</span>'}</div></td>
-              <td class="col-specs"><span class="tag">${(p.specs || []).length} specs</span></td>
+              <td class="col-specs">${missing ? `<span class="tag warn">${missing} missing</span>` : `<span class="tag green">${(p.specs || []).length} specs</span>`}</td>
               <td class="col-actions"><div class="row-actions">
                 <button class="btn ghost sm" type="button" data-edit="${index}">Edit</button>
                 <button class="btn ghost sm danger" type="button" data-delete="${index}" aria-label="Delete ${esc(p.code)}">Delete</button>
@@ -327,7 +359,7 @@
           <div class="toolbar">
             <label class="search">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-              <span class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search products</span>
+              <span class="sr-only">Search products</span>
               <input id="q" type="search" placeholder="Search code, name… · ابحث بالكود أو الاسم" value="${esc(state.query)}">
             </label>
             <button class="btn primary" id="add-product" type="button">+ New product · منتج جديد</button>
@@ -336,7 +368,7 @@
           <div class="card">
             ${list.length ? `
             <table>
-              <thead><tr><th class="col-thumb">Image</th><th>Name</th><th>Code</th><th class="col-cat">Category</th><th class="col-colors">Colors</th><th class="col-specs">Specs</th><th class="col-actions"><span class="sr-only"></span></th></tr></thead>
+              <thead><tr><th class="col-thumb">Image</th><th>Name</th><th>Code</th><th class="col-cat">Category</th><th class="col-colors">Colors</th><th class="col-specs">Status</th><th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead>
               <tbody>${rows}</tbody>
             </table>` : `<div class="empty">No products match this filter · لا توجد منتجات مطابقة</div>`}
           </div>`;
@@ -360,9 +392,9 @@
             </div>
           </article>`).join('');
         $('#content').innerHTML = `
-          <div class="toolbar"><div class="spacer" style="flex:1"></div><button class="btn primary" id="add-cat" type="button">+ New category · كاتيجوري جديدة</button></div>
+          <div class="toolbar"><span class="spacer"></span><button class="btn primary" id="add-cat" type="button">+ New category · كاتيجوري جديدة</button></div>
           <div class="cat-grid">${cards}
-            <button class="card add-card" id="add-cat-card" type="button">+ Add category</button>
+            <button class="card add-card" id="add-cat-card" type="button">+ Add category · إضافة كاتيجوري</button>
           </div>`;
       }
 
@@ -372,12 +404,11 @@
         refreshChrome();
       }
 
-      // ---------- Drawer / product editor ----------
+      // ---------- Product drawer (one scrolling page) ----------
       function openDrawer(title) {
         $('#drawer-title').textContent = title;
         $('#drawer').classList.add('open');
         $('#scrim').classList.add('open');
-        setTimeout(() => $('#drawer-body').querySelector('input, select, textarea')?.focus(), 120);
       }
       function closeDrawer() {
         $('#drawer').classList.remove('open');
@@ -390,7 +421,8 @@
         return {
           categoryId: state.categories[0]?.id || '',
           code: '', nameEn: '', nameAr: '', subtitle: '',
-          images: [{ src: '', alt: '', color: '', swatch: '' }],
+          unitPrice: '', piecesPerCarton: '',
+          images: [{ src: '', alt: '', color: '', swatch: DEFAULT_SWATCH }],
           specs: [{ label: '', value: '' }],
         };
       }
@@ -398,92 +430,173 @@
       function openProductEditor(index) {
         state.editIndex = index;
         state.draft = index < 0 ? blankProduct() : structuredClone(state.products[index]);
-        state.tab = 'general';
         openDrawer(index < 0 ? 'New product · منتج جديد' : `Edit · ${state.draft.code}`);
         renderDrawer();
       }
 
-      function renderDrawer() {
-        const d = state.draft;
-        const tabs = [['general', 'General · البيانات'], ['images', 'Images & colors · الصور'], ['specs', 'Specs · المواصفات']];
-        const tabBar = `<div class="tabs" role="tablist">${tabs.map(([id, label]) =>
-          `<button class="tab" role="tab" type="button" data-tab="${id}" aria-selected="${state.tab === id}">${label}</button>`).join('')}</div>`;
-
-        let body = '';
-        if (state.tab === 'general') {
-          body = `
-            <div class="field"><label for="f-cat">Category · الكاتيجوري</label>
-              <select id="f-cat" data-f="categoryId">${state.categories.map(c =>
-                `<option value="${esc(c.id)}" ${c.id === d.categoryId ? 'selected' : ''}>${esc(c.en)} · ${esc(c.ar)}</option>`).join('')}</select>
-            </div>
-            <div class="grid-2">
-              <div class="field"><label for="f-code">Model code · كود الموديل</label><input id="f-code" data-f="code" value="${esc(d.code)}" placeholder="KESS5401-GS"></div>
-              <div class="field"><label for="f-sub">Subtitle (optional)</label><input id="f-sub" data-f="subtitle" value="${esc(d.subtitle)}"></div>
-            </div>
-            <div class="grid-2">
-              <div class="field"><label for="f-en">Name (English)</label><input id="f-en" data-f="nameEn" value="${esc(d.nameEn)}"></div>
-              <div class="field"><label for="f-ar">Name (Arabic) · الاسم بالعربي</label><input id="f-ar" dir="rtl" data-f="nameAr" value="${esc(d.nameAr)}"></div>
-            </div>`;
-        } else if (state.tab === 'images') {
-          body = (d.images || []).map((img, i) => `
-            <div class="block">
-              <div class="block-head">
-                <strong>Color ${i + 1} · اللون ${i + 1}</strong>
-                <button class="btn ghost sm danger" type="button" data-rm-img="${i}" ${d.images.length <= 1 ? 'disabled' : ''}>Remove</button>
-              </div>
-              <div class="grid-2">
-                <div class="field"><label for="img-src-${i}">Image path</label><input id="img-src-${i}" data-img="${i}" data-k="src" value="${esc(img.src)}" placeholder="assets/kettle-steel.png"><span class="help">مسار الصورة داخل المشروع</span></div>
-                <div class="field"><label for="img-color-${i}">Color label</label><input id="img-color-${i}" data-img="${i}" data-k="color" value="${esc(img.color)}" placeholder="Silver · فضي"></div>
-              </div>
-              <div class="grid-2">
-                <div class="field"><label for="img-swatch-${i}">Swatch (hex or gradient)</label><input id="img-swatch-${i}" data-img="${i}" data-k="swatch" value="${esc(img.swatch)}" placeholder="#aeb8bc"></div>
-                <div class="field"><label for="img-alt-${i}">Alt text</label><input id="img-alt-${i}" data-img="${i}" data-k="alt" value="${esc(img.alt)}"></div>
-              </div>
-              ${img.src ? `<img class="preview-img" src="../${esc(img.src)}" alt="${esc(img.alt)}" onerror="this.style.opacity=.3">` : ''}
-            </div>`).join('') + `<button class="add-line" type="button" id="add-img">+ Add color · إضافة لون</button>`;
-        } else {
-          body = (d.specs || []).map((s, i) => `
-            <div class="block">
-              <div class="block-head">
-                <strong>Spec ${i + 1}</strong>
-                <button class="btn ghost sm" type="button" data-move="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button>
-                <button class="btn ghost sm" type="button" data-move="${i}" data-dir="1" ${i === d.specs.length - 1 ? 'disabled' : ''} aria-label="Move down">↓</button>
-                <button class="btn ghost sm danger" type="button" data-rm-spec="${i}">Remove</button>
-              </div>
-              <div class="grid-2">
-                <div class="field"><label for="sp-l-${i}">Label</label><input id="sp-l-${i}" data-spec="${i}" data-k="label" value="${esc(s.label)}" placeholder="Power · الطاقة"></div>
-                <div class="field"><label for="sp-v-${i}">Value</label><input id="sp-v-${i}" data-spec="${i}" data-k="value" value="${esc(s.value)}" placeholder="1850–2200 W"></div>
-              </div>
-            </div>`).join('') + `<button class="add-line" type="button" id="add-spec">+ Add spec · إضافة مواصفة</button>`;
-        }
-
-        const errors = validateDraft(d);
-        $('#drawer-body').innerHTML = tabBar + body + (errors.length ? `<div class="err" role="alert">${errors.map(esc).join('<br>')}</div>` : '');
-        $('#drawer-apply').disabled = errors.length > 0;
-        $('#drawer-hint').textContent = errors.length ? 'Fix the highlighted fields · صحح الحقول' : 'Changes are applied to the list, then Save · التغييرات تتطبق على القايمة، وبعدين احفظ';
+      // Returns the list of missing or invalid things for a draft
+      function productIssues(d) {
+        const issues = [];
+        if (!d.code?.trim()) issues.push('Model code · كود الموديل');
+        if (!d.nameEn?.trim()) issues.push('Name (English) · الاسم بالإنجليزي');
+        if (!d.nameAr?.trim()) issues.push('Name (Arabic) · الاسم بالعربي');
+        if (!d.categoryId) issues.push('Category · الكاتيجوري');
+        if (!(d.images || []).some(i => i.src || i.dataUrl)) issues.push('At least one image · صورة واحدة على الأقل');
+        if (!(d.images || []).every(i => (i.src || i.dataUrl) ? i.color?.trim() : true)) issues.push('Color label for each image · اسم اللون لكل صورة');
+        if (!(d.specs || []).some(s => s.label?.trim() && s.value?.trim())) issues.push('At least one spec · مواصفة واحدة على الأقل');
+        return issues;
       }
 
       function validateDraft(d) {
-        const errs = [];
-        if (!d.code.trim()) errs.push('Model code is required · كود الموديل مطلوب');
-        if (!d.nameEn.trim() && !d.nameAr.trim()) errs.push('Add a name in English or Arabic · اكتب اسم بالإنجليزي أو العربي');
-        if (!d.categoryId) errs.push('Pick a category · اختار كاتيجوري');
+        const issues = productIssues(d);
         const dupe = state.products.some((p, i) => i !== state.editIndex && p.code.trim().toLowerCase() === d.code.trim().toLowerCase());
-        if (d.code.trim() && dupe) errs.push('This code already exists · الكود ده موجود قبل كده');
-        if (!d.images.some(i => i.src.trim())) errs.push('Add at least one image path · أضف صورة واحدة على الأقل');
-        return errs;
+        if (d.code.trim() && dupe) issues.push('Code already used by another product · الكود مستخدم لمنتج تاني');
+        return issues;
+      }
+
+      function fieldInput(label, id, key, value, opts = {}) {
+        return `<div class="field"><label for="${id}">${esc(label)}</label>
+          <input id="${id}" type="${opts.type || 'text'}" data-f="${key}" value="${esc(value)}" ${opts.dir ? `dir="${opts.dir}"` : ''} ${opts.placeholder ? `placeholder="${esc(opts.placeholder)}"` : ''} ${opts.inputmode ? `inputmode="${opts.inputmode}"` : ''}>
+          ${opts.help ? `<span class="help">${esc(opts.help)}</span>` : ''}</div>`;
+      }
+
+      function renderDrawer() {
+        const d = state.draft;
+        const body = $('#drawer-body');
+        const scroll = body.scrollTop;
+        const issues = validateDraft(d);
+
+        const categoryOptions = state.categories.map(c =>
+          `<option value="${esc(c.id)}" ${c.id === d.categoryId ? 'selected' : ''}>${esc(c.en)} · ${esc(c.ar)}</option>`).join('');
+
+        const images = (d.images || []).map((img, i) => {
+          const hasImg = img.src || img.dataUrl;
+          const preview = hasImg
+            ? `<img src="${esc(imgSrc(img))}" alt="${esc(img.alt || d.nameEn)}">`
+            : `<span><span class="big">Drop an image here · اسحب الصورة هنا</span><span class="small">or click to choose · أو اضغط للاختيار (PNG / JPG)</span></span>`;
+          return `
+            <div class="block">
+              <div class="block-head">
+                <strong>Color ${i + 1} · اللون ${i + 1}</strong>
+                <button class="btn ghost sm danger" type="button" data-rm-img="${i}" ${d.images.length <= 1 ? 'disabled' : ''}>Remove · حذف</button>
+              </div>
+              <button class="dropzone" type="button" data-drop="${i}" aria-label="Choose or drop image for color ${i + 1}">${preview}</button>
+              ${img.src ? `<div class="file-name">${esc(img.src)}</div>` : ''}
+              <div class="color-row" style="margin-top:12px">
+                <div class="field" style="margin:0"><label for="img-color-${i}">Color name · اسم اللون</label>
+                  <input id="img-color-${i}" type="text" data-img="${i}" data-k="color" value="${esc(img.color)}" placeholder="Silver · فضي"></div>
+                <div class="field" style="margin:0"><label for="img-swatch-${i}">Swatch · الدائرة</label>
+                  <input id="img-swatch-${i}" class="color-input" type="color" data-img="${i}" data-k="swatch" value="${isHex(img.swatch) ? img.swatch : DEFAULT_SWATCH}"></div>
+              </div>
+            </div>`;
+        }).join('');
+
+        const specs = (d.specs || []).map((s, i) => `
+          <div class="block">
+            <div class="block-head">
+              <strong>Spec ${i + 1} · مواصفة ${i + 1}</strong>
+              <button class="btn ghost sm" type="button" data-move="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button>
+              <button class="btn ghost sm" type="button" data-move="${i}" data-dir="1" ${i === d.specs.length - 1 ? 'disabled' : ''} aria-label="Move down">↓</button>
+              <button class="btn ghost sm danger" type="button" data-rm-spec="${i}">Remove · حذف</button>
+            </div>
+            <div class="grid-2">
+              <div class="field" style="margin:0"><label for="sp-l-${i}">Label · الاسم</label><input id="sp-l-${i}" type="text" data-spec="${i}" data-k="label" value="${esc(s.label)}" placeholder="Power · الطاقة"></div>
+              <div class="field" style="margin:0"><label for="sp-v-${i}">Value · القيمة</label><input id="sp-v-${i}" type="text" data-spec="${i}" data-k="value" value="${esc(s.value)}" placeholder="1850–2200 W"></div>
+            </div>
+          </div>`).join('');
+
+        body.innerHTML = `
+          <div class="checklist ${issues.length ? '' : 'ok'}" id="checklist">
+            <strong>${issues.length ? `Missing ${issues.length} · ناقص ${issues.length}` : 'Everything is complete · كل البيانات مكتملة'}</strong>
+            ${issues.length ? `<ul>${issues.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+          </div>
+
+          <section class="section">
+            <div class="section-head"><h3>Basic info · البيانات الأساسية</h3></div>
+            <div class="field"><label for="f-cat">Category · الكاتيجوري</label>
+              <select id="f-cat" data-f="categoryId">${categoryOptions}</select></div>
+            <div class="grid-2">
+              ${fieldInput('Model code · كود الموديل', 'f-code', 'code', d.code, { placeholder: 'KESS5401-GS' })}
+              ${fieldInput('Subtitle · وصف قصير (اختياري)', 'f-sub', 'subtitle', d.subtitle, { placeholder: 'Stainless steel · ستانلس ستيل' })}
+            </div>
+            <div class="grid-2">
+              ${fieldInput('Name (English) · الاسم بالإنجليزي', 'f-en', 'nameEn', d.nameEn, { placeholder: 'Electric Kettle' })}
+              ${fieldInput('Name (Arabic) · الاسم بالعربي', 'f-ar', 'nameAr', d.nameAr, { dir: 'rtl', placeholder: 'غلاية كهربائية' })}
+            </div>
+          </section>
+
+          <section class="section">
+            <div class="section-head"><h3>Wholesale · الجملة</h3><span>shown on the catalog · تظهر على الكتالوج</span></div>
+            <div class="grid-2">
+              ${fieldInput('Unit wholesale price · سعر الوحدة بالجملة', 'f-price', 'unitPrice', d.unitPrice, { inputmode: 'decimal', placeholder: 'EGP' })}
+              ${fieldInput('Pieces per carton · العدد في الكرتون', 'f-carton', 'piecesPerCarton', d.piecesPerCarton, { inputmode: 'numeric', placeholder: '12' })}
+            </div>
+          </section>
+
+          <section class="section">
+            <div class="section-head"><h3>Images & colors · الصور والألوان</h3><span>one image per color</span>
+              <button class="btn sm" type="button" id="add-img">+ Add color · لون</button></div>
+            ${images}
+          </section>
+
+          <section class="section">
+            <div class="section-head"><h3>Specs · المواصفات</h3><span>shown as rows on the catalog · تظهر كصفوف في الكتالوج</span>
+              <button class="btn sm" type="button" id="add-spec">+ Add spec · مواصفة</button></div>
+            ${specs}
+          </section>`;
+
+        body.scrollTop = scroll;
+        $('#drawer-apply').disabled = issues.length > 0;
+        $('#drawer-hint').textContent = issues.length ? 'Complete the list above · كمّل النواقص' : 'Ready · جاهز';
+      }
+
+      // Lightweight update while typing (keeps focus)
+      function refreshDrawerState() {
+        const issues = validateDraft(state.draft);
+        const box = $('#checklist');
+        if (box) {
+          box.className = `checklist ${issues.length ? '' : 'ok'}`;
+          box.innerHTML = `<strong>${issues.length ? `Missing ${issues.length} · ناقص ${issues.length}` : 'Everything is complete · كل البيانات مكتملة'}</strong>${issues.length ? `<ul>${issues.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`;
+        }
+        $('#drawer-apply').disabled = issues.length > 0;
+        $('#drawer-hint').textContent = issues.length ? 'Complete the list above · كمّل النواقص' : 'Ready · جاهز';
       }
 
       function applyDraft() {
         const d = state.draft;
         d.code = d.code.trim();
-        d.images = d.images.filter(i => i.src.trim() || i.color.trim());
+        d.nameEn = d.nameEn.trim();
+        d.nameAr = d.nameAr.trim();
+        d.subtitle = (d.subtitle || '').trim();
+        d.unitPrice = (d.unitPrice || '').trim();
+        d.piecesPerCarton = (d.piecesPerCarton || '').trim();
+        d.images = d.images.filter(i => i.src || i.dataUrl);
         d.specs = d.specs.filter(s => s.label.trim() || s.value.trim());
+        if (!d.subtitle) delete d.subtitle;
+        if (!d.unitPrice) delete d.unitPrice;
+        if (!d.piecesPerCarton) delete d.piecesPerCarton;
         if (state.editIndex < 0) state.products.unshift(d);
         else state.products[state.editIndex] = d;
         closeDrawer();
         render();
-        toast('Updated · تم التحديث — اضغط Save للحفظ');
+        toast('Product updated · تم تحديث المنتج — اضغط Save للحفظ');
+      }
+
+      // Image handling: the file is shown right away. Its path is assets/<name>,
+      // and the file itself is copied into the repo when we connect saving to GitHub.
+      function handleImageFile(file, i) {
+        if (!file || !file.type.startsWith('image/')) return toast('Pick an image file · اختار ملف صورة');
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = state.draft.images[i];
+          const safe = file.name.toLowerCase().replace(/[^a-z0-9.\-]+/g, '-');
+          img.src = `assets/${safe}`;
+          img.dataUrl = reader.result;
+          img.alt = img.alt || state.draft.nameEn || state.draft.code;
+          renderDrawer();
+          toast(`Image added · تمت إضافة الصورة (${safe})`);
+        };
+        reader.readAsDataURL(file);
       }
 
       // ---------- Category editor ----------
@@ -494,11 +607,13 @@
         state.draft = c;
         openDrawer(isNew ? 'New category · كاتيجوري جديدة' : `Edit · ${c.en}`);
         $('#drawer-body').innerHTML = `
-          <div class="field"><label for="c-en">Name (English)</label><input id="c-en" data-c="en" value="${esc(c.en)}"></div>
-          <div class="field"><label for="c-ar">Name (Arabic) · الاسم بالعربي</label><input id="c-ar" dir="rtl" data-c="ar" value="${esc(c.ar)}"></div>
-          <div class="field"><label for="c-note">Note (optional)</label><textarea id="c-note" data-c="note">${esc(c.note || '')}</textarea></div>
-          <div class="field"><label for="c-id">ID (used in links)</label><input id="c-id" data-c="id" value="${esc(c.id)}" ${isNew ? '' : 'readonly'} placeholder="e.g. kettles"><span class="help">${isNew ? 'بيتولد تلقائياً من الاسم الإنجليزي لو فضيته' : 'مش بيتغير بعد الإنشاء عشان الروابط ماتبوظش'}</span></div>
-          <div class="err" id="c-err"></div>`;
+          <section class="section" style="margin-top:6px">
+            <div class="field"><label for="c-en">Name (English)</label><input id="c-en" type="text" data-c="en" value="${esc(c.en)}"></div>
+            <div class="field"><label for="c-ar">Name (Arabic) · الاسم بالعربي</label><input id="c-ar" type="text" dir="rtl" data-c="ar" value="${esc(c.ar)}"></div>
+            <div class="field"><label for="c-note">Note (optional)</label><textarea id="c-note" data-c="note">${esc(c.note || '')}</textarea></div>
+            <div class="field"><label for="c-id">ID (used in links)</label><input id="c-id" type="text" data-c="id" value="${esc(c.id)}" ${isNew ? '' : 'readonly'} placeholder="kettles"><span class="help">${isNew ? 'بيتولد تلقائياً من الاسم الإنجليزي لو فضيته' : 'مش بيتغير بعد الإنشاء عشان الروابط ماتبوظش'}</span></div>
+            <div class="err" id="c-err" style="color:var(--danger);font-size:12px"></div>
+          </section>`;
         $('#drawer-hint').textContent = '';
         $('#drawer-apply').disabled = false;
       }
@@ -507,10 +622,9 @@
         const c = state.draft;
         const idx = state.editIndex;
         c.en = c.en.trim(); c.ar = c.ar.trim();
-        if (!c.id) c.id = c.en.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || uid();
-        const clash = state.categories.some((x, i) => i !== idx && x.id === c.id);
+        if (!c.id) c.id = c.en.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `cat-${Date.now()}`;
         if (!c.en || !c.ar) { $('#c-err').textContent = 'Both names are required · الاسمين مطلوبين'; return; }
-        if (clash) { $('#c-err').textContent = 'This ID already exists · الـ ID ده موجود'; return; }
+        if (state.categories.some((x, i) => i !== idx && x.id === c.id)) { $('#c-err').textContent = 'This ID already exists · الـ ID ده موجود'; return; }
         if (!c.note?.trim()) delete c.note; else c.note = c.note.trim();
         if (idx < 0) state.categories.push(c);
         else state.categories[idx] = c;
@@ -549,9 +663,12 @@
           return;
         }
 
-        // drawer
-        if (t.dataset.tab) { state.tab = t.dataset.tab; return renderDrawer(); }
-        if (t.id === 'add-img') { state.draft.images.push({ src: '', alt: '', color: '', swatch: '' }); return renderDrawer(); }
+        // product drawer
+        if (t.dataset.drop !== undefined) {
+          state.dropIndex = +t.dataset.drop;
+          return $('#file-input').click();
+        }
+        if (t.id === 'add-img') { state.draft.images.push({ src: '', alt: '', color: '', swatch: DEFAULT_SWATCH }); return renderDrawer(); }
         if (t.dataset.rmImg !== undefined) { state.draft.images.splice(+t.dataset.rmImg, 1); return renderDrawer(); }
         if (t.id === 'add-spec') { state.draft.specs.push({ label: '', value: '' }); return renderDrawer(); }
         if (t.dataset.rmSpec !== undefined) { state.draft.specs.splice(+t.dataset.rmSpec, 1); return renderDrawer(); }
@@ -564,7 +681,15 @@
 
       document.addEventListener('input', e => {
         const el = e.target;
-        if (el.id === 'q') { state.query = el.value; return renderProductsKeepFocus(el); }
+        if (el.id === 'q') {
+          state.query = el.value;
+          const pos = el.selectionStart;
+          renderProducts();
+          const again = $('#q');
+          again.focus();
+          again.setSelectionRange(pos, pos);
+          return refreshChrome();
+        }
         if (!state.draft) return;
         if (el.dataset.f) { state.draft[el.dataset.f] = el.value; return refreshDrawerState(); }
         if (el.dataset.img !== undefined) { state.draft.images[+el.dataset.img][el.dataset.k] = el.value; return refreshDrawerState(); }
@@ -573,31 +698,37 @@
       });
 
       document.addEventListener('change', e => {
-        if (e.target.id === 'f-cat' && state.draft) { state.draft.categoryId = e.target.value; refreshDrawerState(); }
+        const el = e.target;
+        if (el.id === 'f-cat' && state.draft) { state.draft.categoryId = el.value; return refreshDrawerState(); }
+        if (el.id === 'file-input' && state.dropIndex !== null) {
+          handleImageFile(el.files[0], state.dropIndex);
+          el.value = '';
+          state.dropIndex = null;
+        }
       });
 
-      function refreshDrawerState() {
-        // Re-validate without re-rendering inputs (keeps focus where it is)
-        const errors = validateDraft(state.draft);
-        $('#drawer-apply').disabled = errors.length > 0;
-        $('#drawer-hint').textContent = errors.length ? 'Fix the highlighted fields · صحح الحقول' : 'Ready to apply · جاهز للتطبيق';
-        const old = $('#drawer-body .err');
-        if (old) old.remove();
-        if (errors.length) $('#drawer-body').insertAdjacentHTML('beforeend', `<div class="err" role="alert">${errors.map(esc).join('<br>')}</div>`);
-      }
-
-      function renderProductsKeepFocus(input) {
-        const pos = input.selectionStart;
-        renderProducts();
-        const again = $('#q');
-        again.focus();
-        again.setSelectionRange(pos, pos);
-        refreshChrome();
-      }
+      // Drag and drop onto a color's dropzone
+      document.addEventListener('dragover', e => {
+        const zone = e.target.closest?.('[data-drop]');
+        if (!zone) return;
+        e.preventDefault();
+        zone.classList.add('over');
+      });
+      document.addEventListener('dragleave', e => {
+        e.target.closest?.('[data-drop]')?.classList.remove('over');
+      });
+      document.addEventListener('drop', e => {
+        const zone = e.target.closest?.('[data-drop]');
+        if (!zone || !state.draft) return;
+        e.preventDefault();
+        zone.classList.remove('over');
+        handleImageFile(e.dataTransfer.files[0], +zone.dataset.drop);
+      });
 
       $('#drawer-apply').addEventListener('click', () => {
-        if (state.view === 'categories' && state.draft && 'en' in state.draft) return applyCategory();
-        if (state.draft) applyDraft();
+        if (!state.draft) return;
+        if (state.view === 'categories' && 'en' in state.draft) return applyCategory();
+        applyDraft();
       });
       $('#drawer-cancel').addEventListener('click', closeDrawer);
       $('#drawer-close').addEventListener('click', closeDrawer);

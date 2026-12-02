@@ -62,8 +62,8 @@
           ${renderColors(product.images)}
           <ul class="specs">${specs}</ul>
           <div class="commercial-fields">
-            <div class="field"><label for="price-${esc(product.code)}">Unit wholesale price · سعر الوحدة بالجملة</label><input id="price-${esc(product.code)}" data-edit-key="${esc(baseKey)}-price" aria-label="Unit wholesale price"></div>
-            <div class="field"><label for="carton-${esc(product.code)}">Pieces / carton · العدد في الكرتون</label><input id="carton-${esc(product.code)}" data-edit-key="${esc(baseKey)}-carton" aria-label="Pieces per carton"></div>
+            <div class="field"><label for="price-${esc(product.code)}">Unit wholesale price · سعر الوحدة بالجملة</label><input id="price-${esc(product.code)}" data-edit-key="${esc(baseKey)}-price" aria-label="Unit wholesale price" value="${esc(product.unitPrice ?? '')}"></div>
+            <div class="field"><label for="carton-${esc(product.code)}">Pieces / carton · العدد في الكرتون</label><input id="carton-${esc(product.code)}" data-edit-key="${esc(baseKey)}-carton" aria-label="Pieces per carton" value="${esc(product.piecesPerCarton ?? '')}"></div>
           </div>
         </div>
       </article>`;
