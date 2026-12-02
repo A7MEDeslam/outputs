@@ -108,6 +108,12 @@
           "alt": "Kimiton countertop blender",
           "color": "Black / clear · أسود / شفاف",
           "swatch": "linear-gradient(135deg,#e6f0ed 52%,#17191b 52%)"
+        },
+        {
+          "src": "assets/142.png",
+          "alt": "Electric Blender",
+          "color": "اسود",
+          "swatch": "#b8c2bb"
         }
       ],
       "specs": [
