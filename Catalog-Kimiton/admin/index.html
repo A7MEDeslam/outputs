@@ -353,8 +353,11 @@
       }
 
       // ---------- GitHub ----------
-      async function gh(path) {
-        const res = await fetch(`https://api.github.com/repos/${GH.repo}/${path}`, { headers: { Accept: 'application/vnd.github+json' } });
+async function gh(path) {
+        const res = await fetch(`https://api.github.com/repos/${GH.repo}/${path}`, {
+          headers: { Accept: 'application/vnd.github.raw+json' },
+          cache: 'no-cache',
+        });
         if (!res.ok) throw new Error(`GitHub error ${res.status}`);
         return res.json();
       }
@@ -373,10 +376,9 @@
         return res.json();
       }
 
+      // The raw media type returns the file itself, the same way the public catalog reads it
       async function ghJson(file) {
-        const out = await gh(`contents/${GH.base}/${file}?ref=${GH.branch}`);
-        const bytes = Uint8Array.from(atob(out.content.replace(/\n/g, '')), ch => ch.charCodeAt(0));
-        return JSON.parse(new TextDecoder().decode(bytes));
+        return gh(`contents/${GH.base}/${file}?ref=${GH.branch}`);
       }
 
       function textToBase64(text) {
