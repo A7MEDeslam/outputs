@@ -5,12 +5,14 @@
   const REPO = 'A7MEDeslam/outputs', BRANCH = 'main', BASE = 'Catalog-Kimiton';
   const loadItems = async file => {
     try {
-      const response = await fetch(`https://api.github.com/repos/${REPO}/contents/${BASE}/data/${file}?ref=${BRANCH}`, {
+      const response = await fetch(`https://api.github.com/repos/${REPO}/contents/${BASE}/data/${file}?ref=${BRANCH}&format=raw`, {
         headers: { Accept: 'application/vnd.github.raw+json' },
         cache: 'no-cache'
       });
       if (!response.ok) throw new Error(response.status);
-      return (await response.json()).items;
+      const data = await response.json();
+      if (!Array.isArray(data.items)) throw new Error('unexpected format');
+      return data.items;
     } catch (_) {
       return fetch(`data/${file}`, { cache: 'no-cache' }).then(response => response.json()).then(data => data.items);
     }

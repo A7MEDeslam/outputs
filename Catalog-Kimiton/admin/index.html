@@ -353,13 +353,19 @@
       }
 
       // ---------- GitHub ----------
-async function gh(path) {
-        const res = await fetch(`https://api.github.com/repos/${GH.repo}/${path}`, {
+      async function gh(path) {
+        // "&format=raw" keeps this cache entry apart from older base64 responses
+        const res = await fetch(`https://api.github.com/repos/${GH.repo}/${path}&format=raw`, {
           headers: { Accept: 'application/vnd.github.raw+json' },
           cache: 'no-cache',
         });
         if (!res.ok) throw new Error(`GitHub error ${res.status}`);
-        return res.json();
+        const data = await res.json();
+        if (typeof data.content === 'string' && !data.items) {
+          const bytes = Uint8Array.from(atob(data.content.replace(/\n/g, '')), ch => ch.charCodeAt(0));
+          return JSON.parse(new TextDecoder().decode(bytes));
+        }
+        return data;
       }
 
       async function api(endpoint, payload) {
