@@ -1,9 +1,26 @@
 /* Renders the bilingual product catalog as a read-only page for customers. */
 (async () => {
-  const [categories, products] = await Promise.all([
-    fetch('data/categories.json').then(response => response.json()).then(data => data.items),
-    fetch('data/products.json').then(response => response.json()).then(data => data.items)
-  ]);
+  // Read the data straight from GitHub so edits show up in seconds,
+  // and fall back to the built copy of the site if GitHub is unreachable.
+  const REPO = 'A7MEDeslam/outputs', BRANCH = 'main', BASE = 'Catalog-Kimiton';
+  const loadItems = async file => {
+    try {
+      const response = await fetch(`https://api.github.com/repos/${REPO}/contents/${BASE}/data/${file}?ref=${BRANCH}`, {
+        headers: { Accept: 'application/vnd.github.raw+json' },
+        cache: 'no-cache'
+      });
+      if (!response.ok) throw new Error(response.status);
+      return (await response.json()).items;
+    } catch (_) {
+      return fetch(`data/${file}`, { cache: 'no-cache' }).then(response => response.json()).then(data => data.items);
+    }
+  };
+  // New photos are not on the built site yet, so fall back to GitHub for them
+  window.imageFallback = img => {
+    img.onerror = null;
+    img.src = `https://raw.githubusercontent.com/${REPO}/${BRANCH}/${BASE}/${img.getAttribute('src')}`;
+  };
+  const [categories, products] = await Promise.all([loadItems('categories.json'), loadItems('products.json')]);
   const catalog = {
     categories: categories.map(category => ({
       ...category,
@@ -18,7 +35,7 @@
   const editable = (key, value, extra='') => `<span ${extra}>${esc(value)}</span>`;
 
   document.getElementById('cover-grid').innerHTML = coverImages.map((image, i) =>
-    `<figure><img src="${esc(image.src)}" alt="${esc(image.alt)}" loading="${i < 3 ? 'eager' : 'lazy'}"></figure>`
+    `<figure><img src="${esc(image.src)}" alt="${esc(image.alt)}" loading="${i < 3 ? 'eager' : 'lazy'}" onerror="imageFallback(this)"></figure>`
   ).join('');
 
   const nav = document.getElementById('category-nav');
@@ -49,7 +66,7 @@
         <div class="product-gallery${product.images.length > 1 ? ' has-variants' : ''}"${product.images.length > 1 ? ' role="region" tabindex="0" aria-label="Product color images · صور ألوان المنتج، اسحب أفقيًا للتصفح"' : ''}>
           ${product.images.map(image => `
             <figure class="product-image">
-              <img src="${esc(image.src)}" alt="${esc(image.alt)}" loading="lazy">
+              <img src="${esc(image.src)}" alt="${esc(image.alt)}" loading="lazy" onerror="imageFallback(this)">
             </figure>
           `).join('')}
         </div>
