@@ -706,3 +706,9 @@ h1 {
 /* Read-only commercial fields (customer view) */
 .commercial-fields .field-label { display:block; font-size:12px; font-weight:600; color:#4a5557; margin-bottom:6px; }
 .commercial-fields .field-value { display:block; min-height:40px; padding:10px 12px; border:1px solid #d7dfdb; border-radius:8px; background:#fff; }
+
+/* Keep price and carton boxes on one line, even when a label wraps */
+.commercial-fields { grid-template-columns:1fr 1fr !important; align-items:stretch; }
+.commercial-fields .field { display:flex; flex-direction:column; min-width:0; }
+.commercial-fields .field-label { flex:1 1 auto; }
+.commercial-fields .field-value { flex:0 0 auto; }
