@@ -7,7 +7,7 @@ window.KIMITON_CATALOG = {
       products: [
         {
           code: 'KESS5401-GS',
-          images: [{ src: 'assets/kettle-steel.png', alt: 'Stainless steel Kimiton kettle', color: 'Stainless steel · ستانلس ستيل' }],
+          images: [{ src: 'assets/kettle-steel.png', alt: 'Stainless steel Kimiton kettle', color: 'Silver · فضي', swatch: '#aeb8bc' }],
           nameEn: 'Electric Kettle', nameAr: 'غلاية كهربائية', subtitle: 'Stainless steel · ستانلس ستيل',
           specs: [
             ['Capacity · السعة', '1.7 L'],
@@ -18,7 +18,7 @@ window.KIMITON_CATALOG = {
         },
         {
           code: 'KEG5809-GS',
-          images: [{ src: 'assets/kettle-glass.png', alt: 'Glass Kimiton kettle', color: 'Clear glass · زجاج شفاف' }],
+          images: [{ src: 'assets/kettle-glass.png', alt: 'Glass Kimiton kettle', color: 'Glass / black · زجاج / أسود', swatch: 'linear-gradient(135deg,#dceff0 52%,#20282a 52%)' }],
           nameEn: 'Electric Glass Kettle', nameAr: 'غلاية زجاج', subtitle: 'Clear glass & stainless steel · زجاج شفاف وستانلس ستيل',
           specs: [
             ['Capacity · السعة', '1.7 L'],
@@ -28,7 +28,7 @@ window.KIMITON_CATALOG = {
         },
         {
           code: 'KE01320-GS',
-          images: [{ src: 'assets/kettle-black.png', alt: 'Black Kimiton kettle', color: 'Black · أسود' }],
+          images: [{ src: 'assets/kettle-black.png', alt: 'Black Kimiton kettle', color: 'Black · أسود', swatch: '#17191b' }],
           nameEn: 'Electric Kettle', nameAr: 'غلاية كهربائية', subtitle: 'Black, high-grade plastic · أسود، بلاستيك عالي الجودة',
           specs: [
             ['Capacity · السعة', '1.7 L'],
@@ -43,7 +43,7 @@ window.KIMITON_CATALOG = {
       id: 'blender', en: 'Blender', ar: 'خلاط كهربائي', products: [
         {
           code: 'BLT0002GA-N',
-          images: [{ src: 'assets/blender.png', alt: 'Kimiton countertop blender' }],
+          images: [{ src: 'assets/blender.png', alt: 'Kimiton countertop blender', color: 'Black / clear · أسود / شفاف', swatch: 'linear-gradient(135deg,#e6f0ed 52%,#17191b 52%)' }],
           nameEn: 'Electric Blender', nameAr: 'خلاط كهربائي',
           specs: [
             ['Power · الطاقة', '500 W'],
@@ -60,8 +60,8 @@ window.KIMITON_CATALOG = {
         {
           code: 'ECI1009-GS',
           images: [
-            { src: 'assets/iron-green.png', alt: 'Green Kimiton iron', color: 'Green · أخضر' },
-            { src: 'assets/iron-magenta.png', alt: 'Magenta Kimiton iron', color: 'Magenta · فوشيا' }
+            { src: 'assets/iron-green.png', alt: 'Green Kimiton iron', color: 'Green · أخضر', swatch: '#087b63' },
+            { src: 'assets/iron-magenta.png', alt: 'Magenta Kimiton iron', color: 'Magenta · فوشيا', swatch: '#c51c69' }
           ],
           nameEn: 'Steam Iron', nameAr: 'مكواة بخار',
           specs: [
@@ -78,7 +78,7 @@ window.KIMITON_CATALOG = {
       id: 'handblender', en: 'Hand Blender', ar: 'خلاط يدوي', products: [
         {
           code: 'HB6418-GS',
-          images: [{ src: 'assets/hand-blender-accessories.png', alt: 'Hand blender set with chopper or grinder attachment' }],
+          images: [{ src: 'assets/hand-blender-accessories.png', alt: 'Hand blender set with chopper or grinder attachment', color: 'Black / stainless · أسود / ستانلس', swatch: 'linear-gradient(135deg,#202629 52%,#aeb8bc 52%)' }],
           nameEn: 'Hand Blender Set', nameAr: 'طقم خلاط يدوي', subtitle: 'Includes chopper/grinder attachment · يشمل ملحق الفرم/الطحن',
           specs: [
             ['Power · الطاقة', '1000 W'],
@@ -96,8 +96,8 @@ window.KIMITON_CATALOG = {
         {
           code: 'HM9109KA-CB',
           images: [
-            { src: 'assets/mixer-charcoal.png', alt: 'Charcoal Kimiton hand mixer', color: 'Charcoal · فحمي' },
-            { src: 'assets/mixer-white.png', alt: 'White Kimiton hand mixer', color: 'White · أبيض' }
+            { src: 'assets/mixer-charcoal.png', alt: 'Charcoal Kimiton hand mixer', color: 'Charcoal · فحمي', swatch: '#363a3d' },
+            { src: 'assets/mixer-white.png', alt: 'White Kimiton hand mixer', color: 'White · أبيض', swatch: '#ffffff' }
           ],
           nameEn: 'Hand Mixer', nameAr: 'مضرب بيض يدوي',
           specs: [

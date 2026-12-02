@@ -5,7 +5,7 @@ A no-dependency, editable bilingual catalog preview. Open `index.html` in a brow
 ## Files
 
 - `index.html` — page structure and stylesheet/script references.
-- `styles.css` — visual styles, sticky category navigation, horizontal image galleries, and tablet/mobile layouts.
+- `styles.css` — visual styles, sticky category navigation, horizontal image galleries, selectable color swatches, and tablet/mobile layouts.
 - `catalog-data.js` — category names, model codes, product specifications, and image references.
 - `catalog.js` — catalog rendering, inline editing, and browser-local saving.
 - `assets/` — product and reference images used by the preview.

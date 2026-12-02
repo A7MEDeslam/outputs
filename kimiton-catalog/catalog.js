@@ -46,14 +46,15 @@
           ${product.images.map(image => `
             <figure class="product-image">
               <img src="${esc(image.src)}" alt="${esc(image.alt)}" loading="lazy">
-              ${image.color ? `<figcaption>${esc(image.color)}</figcaption>` : ''}
             </figure>
           `).join('')}
         </div>
+        ${product.images.length > 1 ? '<div class="gallery-hint" aria-hidden="true">Swipe to view more · اسحب أفقيًا لعرض باقي الصور <span>↔</span></div>' : ''}
         <div class="product-info">
           <h3 class="product-name">${editable(`${baseKey}-name-en`, product.nameEn)}${editable(`${baseKey}-name-ar`, product.nameAr, 'class="arabic-title" dir="rtl"')}</h3>
           ${editable(`${baseKey}-code`, product.code, 'class="model-code"')}
           ${product.subtitle ? `<p class="subtitle">${editable(`${baseKey}-subtitle`, product.subtitle)}</p>` : ''}
+          ${renderColors(product.images)}
           <ul class="specs">${specs}</ul>
           <div class="commercial-fields">
             <div class="field"><label for="price-${esc(product.code)}">Unit wholesale price · سعر الوحدة بالجملة</label><input id="price-${esc(product.code)}" data-edit-key="${esc(baseKey)}-price" aria-label="Unit wholesale price"></div>
@@ -108,6 +109,68 @@
     });
   }
 
+  function renderColors(images) {
+    const colors = images
+      .map((image, index) => ({ ...image, index }))
+      .filter(image => image.color);
+    if (!colors.length) return '';
+
+    return `
+      <section class="color-section" aria-label="Available colors · الألوان المتاحة">
+        <div class="color-heading"><span>Colors</span><span dir="rtl">الألوان</span></div>
+        <div class="color-options">
+          ${colors.map((image, index) => `
+            <button class="color-option${index === 0 ? ' is-selected' : ''}" type="button"
+              data-image-index="${image.index}" aria-pressed="${index === 0 ? 'true' : 'false'}">
+              <span class="color-swatch" style="--swatch:${esc(image.swatch || '#b8c2bb')}"></span>
+              <span>${esc(image.color)}</span>
+            </button>
+          `).join('')}
+        </div>
+      </section>`;
+  }
+
+  function wireColorOptions() {
+    document.querySelectorAll('.product-card').forEach(card => {
+      const gallery = card.querySelector('.product-gallery');
+      const images = [...gallery.querySelectorAll('.product-image')];
+      const options = [...card.querySelectorAll('.color-option')];
+      if (!options.length || !images.length) return;
+
+      const selectOption = index => options.forEach(option => {
+        const selected = Number(option.dataset.imageIndex) === index;
+        option.classList.toggle('is-selected', selected);
+        option.setAttribute('aria-pressed', String(selected));
+      });
+
+      options.forEach(option => option.addEventListener('click', () => {
+        const image = images[Number(option.dataset.imageIndex)];
+        if (!image) return;
+        gallery.scrollTo({ left: image.offsetLeft - gallery.clientLeft, behavior: 'smooth' });
+        selectOption(Number(option.dataset.imageIndex));
+      }));
+
+      let frame = 0;
+      gallery.addEventListener('scroll', () => {
+        if (frame) return;
+        frame = window.requestAnimationFrame(() => {
+          frame = 0;
+          const center = gallery.scrollLeft + gallery.clientWidth / 2;
+          let nearestIndex = 0;
+          let nearestDistance = Infinity;
+          images.forEach((image, index) => {
+            const distance = Math.abs(image.offsetLeft + image.offsetWidth / 2 - center);
+            if (distance < nearestDistance) {
+              nearestIndex = index;
+              nearestDistance = distance;
+            }
+          });
+          selectOption(nearestIndex);
+        });
+      }, { passive: true });
+    });
+  }
+
   function restoreEdits() {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
@@ -132,6 +195,7 @@
   }
 
   syncStickyOffset();
+  wireColorOptions();
   restoreEdits();
   updateActiveCategory();
   window.addEventListener('resize', () => {
