@@ -2,19 +2,15 @@
 (() => {
   const catalog = window.KIMITON_CATALOG;
   const storageKey = 'kimiton-catalog-edits-v2';
-  const coverImages = [
-    ['assets/kettle-steel.png', 'Kimiton stainless steel kettle'],
-    ['assets/blender.png', 'Kimiton blender'],
-    ['assets/iron-green.png', 'Green Kimiton iron'],
-    ['assets/hand-blender-accessories.png', 'Hand blender with grinder attachment'],
-    ['assets/mixer-charcoal.png', 'Kimiton hand mixer']
-  ];
+  const coverImages = catalog.categories.flatMap(category =>
+    category.products.flatMap(product => product.images)
+  );
 
   const esc = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const editable = (key, value, extra='') => `<span data-edit-key="${esc(key)}" contenteditable="true" ${extra}>${esc(value)}</span>`;
 
-  document.getElementById('cover-grid').innerHTML = coverImages.map(([src, alt], i) =>
-    `<figure><img src="${src}" alt="${esc(alt)}" loading="${i ? 'lazy' : 'eager'}"></figure>`
+  document.getElementById('cover-grid').innerHTML = coverImages.map((image, i) =>
+    `<figure><img src="${esc(image.src)}" alt="${esc(image.alt)}" loading="${i < 3 ? 'eager' : 'lazy'}"></figure>`
   ).join('');
 
   const nav = document.getElementById('category-nav');
