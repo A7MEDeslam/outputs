@@ -248,7 +248,8 @@
           "label": "Frequency · التردد",
           "value": "50 Hz"
         }
-      ]
+      ],
+      "unitPrice": "999"
     }
   ]
 }
