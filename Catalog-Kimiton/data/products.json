@@ -152,6 +152,10 @@
           "alt": "Magenta Kimiton iron",
           "color": "Magenta · فوشيا",
           "swatch": "#c51c69"
+        },
+        {
+          "src": "assets/32.png",
+          "alt": "Steam Iron"
         }
       ],
       "specs": [
@@ -175,7 +179,8 @@
           "label": "Voltage · الجهد",
           "value": "220–240 V, 50–60 Hz"
         }
-      ]
+      ],
+      "unitPrice": "799"
     },
     {
       "categoryId": "handblender",
