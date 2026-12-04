@@ -302,10 +302,30 @@
           "swatch": "#363a3d"
         },
         {
-          "src": "assets/mixer-white.png",
-          "alt": "White Kimiton hand mixer",
-          "color": "White · أبيض",
-          "swatch": "#ffffff"
+          "src": "assets/87-mx9me51c.jpg",
+          "alt": "Hand Mixer"
+        },
+        {
+          "src": "assets/146-mx9mfnyd.jpg",
+          "alt": "Hand Mixer"
+        },
+        {
+          "src": "assets/145-mx9mfrim.jpg",
+          "alt": "Hand Mixer"
+        },
+        {
+          "src": "assets/152-mx9mg9x7.jpg",
+          "alt": "Hand Mixer",
+          "color": "White ابيض",
+          "swatch": "#b8c2bb"
+        },
+        {
+          "src": "assets/150-mx9mhb7f.jpg",
+          "alt": "Hand Mixer"
+        },
+        {
+          "src": "assets/79-mx9mht5t.jpg",
+          "alt": "Hand Mixer"
         }
       ],
       "specs": [
