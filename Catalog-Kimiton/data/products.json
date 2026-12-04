@@ -186,13 +186,25 @@
           "swatch": "#087b63"
         },
         {
-          "src": "assets/iron-magenta.png",
-          "alt": "Magenta Kimiton iron",
-          "color": "Magenta · فوشيا",
-          "swatch": "#c51c69"
+          "src": "assets/35-mx9macm8.jpg",
+          "alt": "Steam Iron"
         },
         {
-          "src": "assets/32.png",
+          "src": "assets/36-mx9mavdm.jpg",
+          "alt": "Steam Iron"
+        },
+        {
+          "src": "assets/120-2-mx9mcb9b.jpg",
+          "alt": "Steam Iron",
+          "color": "بنفسجي",
+          "swatch": "#e63b7a"
+        },
+        {
+          "src": "assets/118-2-mx9mchkw.jpg",
+          "alt": "Steam Iron"
+        },
+        {
+          "src": "assets/110-3-mx9mcn4m.jpg",
           "alt": "Steam Iron"
         }
       ],
