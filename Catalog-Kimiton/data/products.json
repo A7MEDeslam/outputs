@@ -133,13 +133,25 @@
           "src": "assets/blender.png",
           "alt": "Kimiton countertop blender",
           "color": "Black / clear · أسود / شفاف",
-          "swatch": "linear-gradient(135deg,#e6f0ed 52%,#17191b 52%)"
+          "swatch": "#b8c2bb"
         },
         {
           "src": "assets/142.png",
           "alt": "Electric Blender",
           "color": "اسود",
           "swatch": "#b8c2bb"
+        },
+        {
+          "src": "assets/136-2-mx9m6yl2.jpg",
+          "alt": "Electric Blender"
+        },
+        {
+          "src": "assets/132-2-mx9m7abv.jpg",
+          "alt": "Electric Blender"
+        },
+        {
+          "src": "assets/121-mx9m7rev.jpg",
+          "alt": "Electric Blender"
         }
       ],
       "specs": [
