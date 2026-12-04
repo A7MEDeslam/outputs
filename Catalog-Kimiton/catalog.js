@@ -3,7 +3,19 @@
   // Read the data straight from GitHub so edits show up in seconds,
   // and fall back to the built copy of the site if GitHub is unreachable.
   const REPO = 'A7MEDeslam/outputs', BRANCH = 'main', BASE = 'Catalog-Kimiton';
+  const API = 'https://outputs-oauth-proxy.vercel.app/api/data';
+  let shared;
+  const loadShared = () => shared || (shared = fetch(API, { cache: 'no-cache' }).then(response => {
+    if (!response.ok) throw new Error(response.status);
+    return response.json();
+  }));
   const loadItems = async file => {
+    const key = file.startsWith('categories') ? 'categories' : 'products';
+    try {
+      const data = (await loadShared())[key];
+      if (!Array.isArray(data.items)) throw new Error('unexpected format');
+      return data.items;
+    } catch (_) { /* try GitHub directly, then the built copy */ }
     try {
       const response = await fetch(`https://api.github.com/repos/${REPO}/contents/${BASE}/data/${file}?ref=${BRANCH}&format=raw`, {
         headers: { Accept: 'application/vnd.github.raw+json' },

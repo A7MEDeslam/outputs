@@ -321,7 +321,15 @@
       // ---------- Data ----------
       async function loadData() {
         if (!IS_LOCAL) {
-          const [c, p] = await Promise.all([ghJson('data/categories.json'), ghJson('data/products.json')]);
+          let c, p;
+          try {
+            const res = await fetch(`${GH.oauth}/api/data`, { cache: 'no-store' });
+            if (!res.ok) throw new Error(res.status);
+            ({ categories: c, products: p } = await res.json());
+            if (!Array.isArray(c?.items) || !Array.isArray(p?.items)) throw new Error('bad data');
+          } catch (_) {
+            [c, p] = await Promise.all([ghJson('data/categories.json'), ghJson('data/products.json')]);
+          }
           state.categories = c.items;
           state.products = p.items;
           state.saved = snapshot();
