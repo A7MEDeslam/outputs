@@ -12,6 +12,14 @@
           "alt": "Stainless steel Kimiton kettle",
           "color": "Silver · فضي",
           "swatch": "#aeb8bc"
+        },
+        {
+          "src": "assets/19.png",
+          "alt": "Electric Kettle"
+        },
+        {
+          "src": "assets/6.png",
+          "alt": "Electric Kettle"
         }
       ],
       "specs": [
@@ -32,7 +40,7 @@
           "value": "220–240 V, 50–60 Hz"
         }
       ],
-      "unitPrice": "1000",
+      "unitPrice": "999",
       "piecesPerCarton": "12"
     },
     {
