@@ -288,7 +288,9 @@
           "label": "Voltage · الجهد",
           "value": "220–240 V, 50–60 Hz"
         }
-      ]
+      ],
+      "unitPrice": "1699",
+      "piecesPerCarton": "12"
     },
     {
       "categoryId": "mixer",
