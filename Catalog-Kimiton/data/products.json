@@ -122,7 +122,8 @@
           "value": "220–240 V"
         }
       ],
-      "unitPrice": "799"
+      "unitPrice": "799",
+      "piecesPerCarton": "6"
     },
     {
       "categoryId": "blender",
