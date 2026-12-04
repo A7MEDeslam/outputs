@@ -350,7 +350,8 @@
           "value": "50 Hz"
         }
       ],
-      "unitPrice": "999"
+      "unitPrice": "999",
+      "piecesPerCarton": "12"
     }
   ]
 }
