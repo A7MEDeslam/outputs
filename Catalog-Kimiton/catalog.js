@@ -41,9 +41,16 @@
       products: products.filter(product => product.categoryId === category.id)
     }))
   };
-  const coverImages = catalog.categories.flatMap(category =>
-    category.products.flatMap(product => product.images)
-  );
+  // Cover photos: fixed list, edit it here in the code (not driven by the dashboard)
+  const coverImages = [
+    { src: 'assets/kettle-steel.png', alt: 'Stainless steel Kimiton kettle' },
+    { src: 'assets/kettle-glass.png', alt: 'Glass Kimiton kettle' },
+    { src: 'assets/kettle-black.png', alt: 'Black Kimiton kettle' },
+    { src: 'assets/blender.png', alt: 'Kimiton countertop blender' },
+    { src: 'assets/iron-green.png', alt: 'Green Kimiton iron' },
+    { src: 'assets/hand-blender-accessories.png', alt: 'Kimiton hand blender set' },
+    { src: 'assets/mixer-charcoal.png', alt: 'Charcoal Kimiton hand mixer' }
+  ];
 
   const esc = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const editable = (key, value, extra='') => `<span ${extra}>${esc(value)}</span>`;
