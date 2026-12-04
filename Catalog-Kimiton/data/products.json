@@ -54,7 +54,15 @@
           "src": "assets/kettle-glass.png",
           "alt": "Glass Kimiton kettle",
           "color": "Glass / black · زجاج / أسود",
-          "swatch": "linear-gradient(135deg,#dceff0 52%,#20282a 52%)"
+          "swatch": "#b8c2bb"
+        },
+        {
+          "src": "assets/101.png",
+          "alt": "Electric Glass Kettle"
+        },
+        {
+          "src": "assets/93.png",
+          "alt": "Electric Glass Kettle"
         }
       ],
       "specs": [
