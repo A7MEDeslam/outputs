@@ -231,7 +231,27 @@
           "src": "assets/hand-blender-accessories.png",
           "alt": "Hand blender set with chopper or grinder attachment",
           "color": "Black / stainless · أسود / ستانلس",
-          "swatch": "linear-gradient(135deg,#202629 52%,#aeb8bc 52%)"
+          "swatch": "#b8c2bb"
+        },
+        {
+          "src": "assets/69-mx9m93lr.jpg",
+          "alt": "Hand Blender Set"
+        },
+        {
+          "src": "assets/73-mx9m99p3.jpg",
+          "alt": "Hand Blender Set"
+        },
+        {
+          "src": "assets/76-mx9m9ct6.jpg",
+          "alt": "Hand Blender Set"
+        },
+        {
+          "src": "assets/78-mx9m9g7u.jpg",
+          "alt": "Hand Blender Set"
+        },
+        {
+          "src": "assets/60-mx9m9nef.jpg",
+          "alt": "Hand Blender Set"
         }
       ],
       "specs": [
