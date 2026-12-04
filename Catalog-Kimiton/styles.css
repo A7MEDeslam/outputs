@@ -712,3 +712,7 @@ h1 {
 .commercial-fields .field { display:flex; flex-direction:column; min-width:0; }
 .commercial-fields .field-label { flex:1 1 auto; }
 .commercial-fields .field-value { flex:0 0 auto; }
+
+/* White logo in the top bar */
+.toolbar-brand { display:flex; align-items:center; gap:10px; min-width:0; }
+.toolbar-logo { display:block; height:34px; width:auto; flex:none; }
