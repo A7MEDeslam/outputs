@@ -12,14 +12,6 @@
           "alt": "Stainless steel Kimiton kettle",
           "color": "Silver · فضي",
           "swatch": "#aeb8bc"
-        },
-        {
-          "src": "assets/19.png",
-          "alt": "Electric Kettle"
-        },
-        {
-          "src": "assets/6.png",
-          "alt": "Electric Kettle"
         }
       ],
       "specs": [
@@ -40,7 +32,7 @@
           "value": "220–240 V, 50–60 Hz"
         }
       ],
-      "unitPrice": "999",
+      "unitPrice": "1000",
       "piecesPerCarton": "12"
     },
     {
@@ -54,15 +46,7 @@
           "src": "assets/kettle-glass.png",
           "alt": "Glass Kimiton kettle",
           "color": "Glass / black · زجاج / أسود",
-          "swatch": "#b8c2bb"
-        },
-        {
-          "src": "assets/101.png",
-          "alt": "Electric Glass Kettle"
-        },
-        {
-          "src": "assets/93.png",
-          "alt": "Electric Glass Kettle"
+          "swatch": "linear-gradient(135deg,#dceff0 52%,#20282a 52%)"
         }
       ],
       "specs": [
@@ -105,7 +89,7 @@
         },
         {
           "label": "Key features · المميزات",
-          "value": "360° swivel base, auto shut-off, removable washable filter · قاعدة دوارة 360°، إيقاف تلقائي، فلتر قابل للإزالة والغسل"
+          "value": "360° swivel base, auto shut-off, removable washable filter · "
         },
         {
           "label": "Voltage · الجهد",
