@@ -79,7 +79,8 @@
           "value": "Blue LED ring, boil-dry protection, hidden element, 360° base, auto shut-off · حلقة LED زرقاء، حماية من التشغيل الجاف، عنصر تسخين مخفي، قاعدة 360°، إيقاف تلقائي"
         }
       ],
-      "unitPrice": "1099"
+      "unitPrice": "1099",
+      "piecesPerCarton": "6"
     },
     {
       "categoryId": "kettles",
