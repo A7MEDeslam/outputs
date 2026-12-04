@@ -234,7 +234,8 @@
           "value": "220–240 V, 50–60 Hz"
         }
       ],
-      "unitPrice": "799"
+      "unitPrice": "799",
+      "piecesPerCarton": "6"
     },
     {
       "categoryId": "handblender",
@@ -293,7 +294,7 @@
         }
       ],
       "unitPrice": "1699",
-      "piecesPerCarton": "12"
+      "piecesPerCarton": "4"
     },
     {
       "categoryId": "mixer",
