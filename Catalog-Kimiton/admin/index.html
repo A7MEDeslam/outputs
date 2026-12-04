@@ -380,11 +380,16 @@
       }
 
       async function api(endpoint, payload) {
-        const res = await fetch(`${GH.oauth}/api/${endpoint}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
+        let res;
+        try {
+          res = await fetch(`${GH.oauth}/api/${endpoint}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+        } catch (_) {
+          throw new Error('No connection or request too large · لا يوجد اتصال أو الطلب كبير');
+        }
         if (res.status === 401) {
           try { sessionStorage.removeItem(TOKEN_KEY); } catch (_) { /* ignore */ }
           throw new Error('Wrong phone or password · الرقم أو الباسورد غلط');
@@ -422,6 +427,8 @@
         files.push({ path: 'data/categories.json', base64: textToBase64(JSON.stringify({ items: state.categories }, null, 2) + '\n') });
         files.push({ path: 'data/products.json', base64: textToBase64(JSON.stringify({ items: products }, null, 2) + '\n') });
 
+        const size = files.reduce((n, f) => n + f.base64.length, 0);
+        if (size > 3800000) throw new Error('Photos are too large for one save · الصور كبيرة، احفظ كل منتج لوحده');
         await api('save', { ...getToken(), files });
 
         for (const p of state.products) {
@@ -804,19 +811,49 @@
 
       // Image handling: the file is shown right away. Its path is assets/<name>,
       // and the file itself is copied into the repo when we connect saving to GitHub.
-      function handleImageFile(file, i) {
+      // Phone photos are several MB, which is more than one save can carry, so every
+      // photo is shrunk to 1600px and saved as a JPEG of a few hundred KB before upload.
+      async function shrinkImage(file) {
+        const url = URL.createObjectURL(file);
+        try {
+          const img = await new Promise((resolve, reject) => {
+            const el = new Image();
+            el.onload = () => resolve(el);
+            el.onerror = reject;
+            el.src = url;
+          });
+          const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.naturalWidth * scale);
+          canvas.height = Math.round(img.naturalHeight * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          let quality = 0.86, out = canvas.toDataURL('image/jpeg', quality);
+          while (out.length > 900000 && quality > 0.5) { quality -= 0.08; out = canvas.toDataURL('image/jpeg', quality); }
+          return out;
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+
+      async function handleImageFile(file, i) {
         if (!file || !file.type.startsWith('image/')) return toast('Pick an image file · اختار ملف صورة');
-        const reader = new FileReader();
-        reader.onload = () => {
+        try {
+          toast('Preparing the photo… · جاري تجهيز الصورة');
+          const dataUrl = await shrinkImage(file);
           const img = state.draft.images[i];
-          const safe = file.name.toLowerCase().replace(/[^a-z0-9.\-]+/g, '-');
+          const base = file.name.toLowerCase().replace(/\.[^.]*$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'photo';
+          const safe = `${base.slice(0, 40)}-${Date.now().toString(36)}.jpg`;
           img.src = `assets/${safe}`;
-          img.dataUrl = reader.result;
+          img.dataUrl = dataUrl;
           img.alt = img.alt || state.draft.nameEn || state.draft.code;
           renderDrawer();
-          toast(`Image added · تمت إضافة الصورة (${safe})`);
-        };
-        reader.readAsDataURL(file);
+          toast(`Image added · تمت إضافة الصورة (${Math.round(dataUrl.length / 1370)} KB)`);
+        } catch (_) {
+          toast('Could not read this photo · تعذر قراءة الصورة');
+        }
       }
 
       // ---------- Category editor ----------
