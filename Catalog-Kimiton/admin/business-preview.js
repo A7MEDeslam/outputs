@@ -8,18 +8,23 @@
   const TODAY = new Date().toISOString().slice(0, 10);
 
   const st = document.createElement('style');
-  st.textContent = '#content input:not([type=checkbox]), #content select { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; color-scheme: light dark; } #content input:disabled { opacity: .5; } #content input::placeholder { color: var(--muted); } #content option { background: var(--panel); color: var(--ink); } #content input[type=checkbox] { accent-color: var(--green); } .bp-paper { background: #fff; color: #1d2528; max-width: 860px; margin: 0 auto; padding: 36px; border-radius: 12px; box-shadow: var(--shadow); } .bp-paper .n { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; } .bp-k { color: #5b676a; font-size: 12px; margin-bottom: 2px; } .bp-items { width: 100%; border-collapse: collapse; } .bp-items th { background: #117a42; color: #fff; padding: 10px 12px; font-size: 12.5px; text-align: start; } .bp-items th.n { text-align: end; } .bp-items td { padding: 11px 12px; border-bottom: 1px solid #e2e8e6; vertical-align: top; } .bp-items tbody tr { cursor: default; background: none !important; } @media print { body * { visibility: hidden; } .bp-paper, .bp-paper * { visibility: visible; } .bp-paper { position: absolute; inset: 0 auto auto 0; width: 100%; max-width: none; box-shadow: none; padding: 0; } .bp-items th { background: #117a42 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }';
+  st.textContent = '#content input:not([type=checkbox]), #content select { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; color-scheme: light dark; } #content input:disabled { opacity: .5; } #content input::placeholder { color: var(--muted); } #content option { background: var(--panel); color: var(--ink); } #content input[type=checkbox] { accent-color: var(--green); } @media print { .bp-noprint { display: none !important; } } .bp-paper { background: #fff; color: #1d2528; max-width: 860px; margin: 0 auto; padding: 36px; border-radius: 12px; box-shadow: var(--shadow); } .bp-paper .n { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; } .bp-k { color: #5b676a; font-size: 12px; margin-bottom: 2px; } .bp-items { width: 100%; border-collapse: collapse; } .bp-items th { background: #117a42; color: #fff; padding: 10px 12px; font-size: 12.5px; text-align: start; } .bp-items th.n { text-align: end; } .bp-items td { padding: 11px 12px; border-bottom: 1px solid #e2e8e6; vertical-align: top; } .bp-items tbody tr { cursor: default; background: none !important; } @media print { body * { visibility: hidden; } .bp-paper, .bp-paper * { visibility: visible; } .bp-paper { position: absolute; inset: 0 auto auto 0; width: 100%; max-width: none; box-shadow: none; padding: 0; } .bp-items th { background: #117a42 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }';
   document.head.appendChild(st);
 
   const bp = {
     ready: false, products: [], view: '', sub: '',
-    q: '', place: 'all', cust: null, inv: null, invDraft: null, loc: 0, locQ: '',
+    q: '', st: 'all', payDraft: { d: '', a: '' }, place: 'all', cust: null, inv: null, invDraft: null, loc: 0, locQ: '',
     customers: [], invoices: [], locations: ['Main warehouse · المخزن الرئيسي', 'Returns · المرتجعات'], stock: [{}, {}], moves: []
   };
 
   const PLACES = ['Cairo · القاهرة', 'Giza · الجيزة', 'Alexandria · الإسكندرية', 'Mansoura · المنصورة', 'Assiut · أسيوط', 'Tanta · طنطا'];
   const pName = p => p ? (p.nameEn || p.nameAr || p.code || '—') : '—';
   const pKey = p => p.code || p.nameEn;
+
+  const dayAgo = n => { const x = new Date(); x.setDate(x.getDate() - n); return x.toISOString().slice(0, 10); };
+  // An invoice's paid amount is always the sum of its payments (any number, on any dates).
+  const makeInv = o => Object.defineProperty({ ...o, pays: o.pays || [] }, 'paid', { enumerable: true, get() { return this.pays.reduce((s, p) => s + p.a, 0); } });
+  const lastPay = i => i.pays.length ? i.pays.map(p => p.d).sort().pop() : '';
 
   function seed(products) {
     if (bp.ready) { bp.products = products; return; }
@@ -28,15 +33,15 @@
       ['Upper Egypt Market', 'سوق الصعيد', 'Trader'], ['Mr. Hassan', 'أ. حسن', 'Individual'], ['Mrs. Mona', 'مدام منى', 'Individual'], ['Tanta Electronics', 'طنطا للإلكترونيات', 'Trader']];
     bp.customers = names.map((n, i) => ({ code: 'C-' + String(i + 1).padStart(3, '0'), en: n[0], ar: n[1], type: n[2], phone: '01' + (0 + i % 3) + String(1112233 + i * 1111111).slice(0, 8), place: PLACES[[0, 2, 3, 4, 1, 1, 5][i]], note: '' }));
     const P = i => products.length ? products[i % products.length] : null;
-    const mk = (id, c, d, lines, vat, disc, paid) => ({ id, c, date: d, lines: lines.map(l => ({ p: P(l[0]), unit: l[1], qty: l[2], price: l[3] })), vat, disc, paid, loc: 0 });
-    const d = n => { const x = new Date(); x.setDate(x.getDate() - n); return x.toISOString().slice(0, 10); };
+    const mk = (id, c, d, lines, vat, disc, pays) => makeInv({ id, c, date: d, lines: lines.map(l => ({ p: P(l[0]), unit: l[1], qty: l[2], price: l[3] })), vat, disc, loc: 0, pays: (pays || []).map(([n, a]) => ({ d: dayAgo(n), a })) });
+    const d = dayAgo;
     bp.invoices = [
-      mk(1006, 0, d(2), [[0, 'carton', 10, 1199], [3, 'carton', 5, 1499]], 14, 0, 0),
-      mk(1005, 1, d(4), [[1, 'carton', 8, 1099], [4, 'piece', 30, 799]], 14, 0, 20000),
-      mk(1004, 2, d(9), [[2, 'carton', 12, 799]], 0, 5, 20000),
-      mk(1003, 3, d(40), [[5, 'carton', 4, 1699]], 14, 0, 10000),
-      mk(1002, 4, d(52), [[3, 'piece', 6, 1499]], 0, 0, 0),
-      mk(1001, 0, d(60), [[0, 'carton', 6, 1199]], 14, 0, 9000)
+      mk(1006, 0, d(2), [[0, 'carton', 10, 1199], [3, 'carton', 5, 1499]], 14, 0, []),
+      mk(1005, 1, d(4), [[1, 'carton', 8, 1099], [4, 'piece', 30, 799]], 14, 0, [[3, 10000], [1, 10000]]),
+      mk(1004, 2, d(9), [[2, 'carton', 12, 799]], 0, 5, [[8, 20000]]),
+      mk(1003, 3, d(40), [[5, 'carton', 4, 1699]], 14, 0, [[35, 10000]]),
+      mk(1002, 4, d(52), [[3, 'piece', 6, 1499]], 0, 0, []),
+      mk(1001, 0, d(60), [[0, 'carton', 6, 1199]], 14, 0, [[55, 3000], [30, 3000], [10, 3000]])
     ];
     products.forEach((p, i) => { bp.stock[0][pKey(p)] = (i * 37 + 120) % 400 + 60; bp.stock[1][pKey(p)] = i % 3 ? 0 : 6 + i; });
     bp.moves = [{ d: d(1), t: 'Receive · استلام', p: P(0), loc: 0, q: 600, u: 'piece' }, { d: d(3), t: 'Return · مرتجع', p: P(2), loc: 1, q: 12, u: 'piece' }];
@@ -71,10 +76,10 @@
     const list = bp.customers.map((c, i) => ({ c, i })).filter(({ c }) =>
       (bp.place === 'all' || c.place === bp.place) && (!q || [c.code, c.en, c.ar, c.phone].some(v => String(v).toLowerCase().includes(q))));
     const chips = ['all', ...PLACES].map(p => `<button class="chip" type="button" data-bp-place="${esc(p)}" aria-pressed="${bp.place === p}">${p === 'all' ? 'All places · كل الأماكن' : esc(p)}<span class="n">${p === 'all' ? bp.customers.length : bp.customers.filter(c => c.place === p).length}</span></button>`).join('');
-    const rows = list.map(({ c, i }) => { const s = custStatus(i); return `<tr data-bp-cust="${i}"><td><span class="code">${c.code}</span></td><td><div class="name-en">${esc(c.en)}</div><div class="name-ar">${esc(c.ar)}</div></td><td>${c.type === 'Trader' ? 'Trader · تاجر' : 'Individual · فرد'}</td><td>${esc(c.phone)}</td><td>${esc(c.place)}</td><td class="price">${money(custTotal(i))}</td><td class="price">${money(custBal(i))}</td><td>${tag(s[0], s[1])}</td></tr>`; }).join('');
+    const rows = list.map(({ c, i }) => { const s = custStatus(i); return `<tr data-bp-cust="${i}"><td><span class="code">${c.code}</span></td><td><div class="name-en">${esc(c.en)}</div><div class="name-ar">${esc(c.ar)}</div></td><td>${c.type === 'Trader' ? 'Trader · تاجر' : 'Individual · فرد'}</td><td>${esc(c.phone)}</td><td>${esc(c.place)}</td><td>${bp.invoices.filter(v => v.c === i).length}</td><td class="price">${money(custTotal(i))}</td><td class="price">${money(custBal(i))}</td><td>${tag(s[0], s[1])}</td></tr>`; }).join('');
     return `${banner}<div class="toolbar">${search('Search name, code, phone… · ابحث')}<button class="btn primary" type="button" data-bp-newcust>+ New customer · عميل جديد</button></div>
       <div class="chips">${chips}</div>
-      <div class="card">${list.length ? `<table><thead><tr><th>Code · الكود</th><th>Name · الاسم</th><th>Type · النوع</th><th>Phone · الرقم</th><th>Place · المكان</th><th>Purchases · المشتريات</th><th>Balance · الرصيد</th><th>Status · الحالة</th></tr></thead><tbody>${rows}</tbody></table>` : `<div class="empty">No customers · لا يوجد عملاء</div>`}</div>`;
+      <div class="card">${list.length ? `<table><thead><tr><th>Code · الكود</th><th>Name · الاسم</th><th>Type · النوع</th><th>Phone · الرقم</th><th>Place · المكان</th><th>Invoices · الفواتير</th><th>Purchases · المشتريات</th><th>Balance · الرصيد</th><th>Status · الحالة</th></tr></thead><tbody>${rows}</tbody></table>` : `<div class="empty">No customers · لا يوجد عملاء</div>`}</div>`;
   }
   function customerDetail() {
     const i = bp.cust, c = i === 'new' ? bp.newCust : bp.customers[i];
@@ -100,10 +105,15 @@
     if (bp.invDraft) return invoiceForm();
     if (bp.inv !== null) return invoiceDetail();
     const q = bp.q.trim().toLowerCase();
-    const list = bp.invoices.filter(i => !q || String(i.id).includes(q) || bp.customers[i.c].en.toLowerCase().includes(q) || bp.customers[i.c].ar.includes(q));
+    const stKey = i => invStatus(i)[1] === 'green' ? 'paid' : invStatus(i)[1] === 'warn' ? 'unpaid' : 'part';
+    const match = i => { const c = bp.customers[i.c]; return !q || [String(i.id), c.en.toLowerCase(), c.ar, c.code.toLowerCase(), c.phone].some(v => v.includes(q)); };
+    const list = bp.invoices.filter(i => match(i) && (bp.st === 'all' || stKey(i) === bp.st));
+    const SF = [['all', 'All · الكل'], ['paid', 'Paid · مدفوعة'], ['part', 'Partial · جزئي'], ['unpaid', 'Unpaid · غير مدفوعة']];
+    const chips = SF.map(([k, n]) => `<button class="chip" type="button" data-bp-st="${k}" aria-pressed="${bp.st === k}">${n}<span class="n">${bp.invoices.filter(i => match(i) && (k === 'all' || stKey(i) === k)).length}</span></button>`).join('');
     return `${banner}<div class="toolbar">${search('Search invoice # or customer · ابحث')}<button class="btn primary" type="button" data-bp-newinv="">+ New invoice · فاتورة جديدة</button></div>
-      <div class="card"><table><thead><tr><th>#</th><th>Customer · العميل</th><th>Date · التاريخ</th><th>Total · الإجمالي</th><th>Paid · المدفوع</th><th>Remaining · المتبقي</th><th>Status · الحالة</th></tr></thead><tbody>
-      ${list.map(x => { const st = invStatus(x), c = bp.customers[x.c]; return `<tr data-bp-inv="${x.id}"><td>#${x.id}</td><td><div class="name-en">${esc(c.en)}</div><div class="name-ar">${esc(c.ar)}</div></td><td>${x.date}</td><td class="price">${money(invTotals(x).total)}</td><td class="price">${money(x.paid)}</td><td class="price">${money(invRem(x))}</td><td>${tag(st[0], st[1])}</td></tr>`; }).join('')}</tbody></table></div>`;
+      <div class="chips">${chips}</div>
+      <div class="card">${list.length ? `<table><thead><tr><th>#</th><th>Customer · العميل</th><th>Invoice date · تاريخ الفاتورة</th><th>Total · الإجمالي</th><th>Paid · المدفوع</th><th>Last payment · آخر دفعة</th><th>Remaining · المتبقي</th><th>Status · الحالة</th></tr></thead><tbody>
+      ${list.map(x => { const st = invStatus(x), c = bp.customers[x.c], n = bp.invoices.filter(v => v.c === x.c).length; return `<tr data-bp-inv="${x.id}"><td>#${x.id}</td><td><div class="name-en">${esc(c.en)} · ${esc(c.ar)}</div><div class="name-ar"><span class="code">${esc(c.code)}</span> · ${esc(c.phone)} · ${n} invoice${n > 1 ? 's' : ''} · ${n} فاتورة</div></td><td>${x.date}</td><td class="price">${money(invTotals(x).total)}</td><td class="price">${money(x.paid)}${x.pays.length > 1 ? `<div class="name-ar">${x.pays.length} payments · ${x.pays.length} دفعات</div>` : ''}</td><td>${lastPay(x) || '—'}</td><td class="price">${money(invRem(x))}</td><td>${tag(st[0], st[1])}</td></tr>`; }).join('')}</tbody></table>` : `<div class="empty">No invoices match · لا توجد فواتير مطابقة</div>`}</div>`;
   }
   function invoiceForm() {
     const d = bp.invDraft, t = invTotals(d);
@@ -140,8 +150,8 @@
       <td class="n">${money(l.price)}</td><td class="n" style="font-weight:600">${money(lineTotal(l))}</td></tr>`; }).join('');
     const row = (a, b, extra = '') => `<div style="display:flex;justify-content:space-between;gap:20px;padding:5px 0;${extra}"><span>${a}</span><span class="n">${b}</span></div>`;
     return `${banner}<div class="toolbar bp-noprint"><button class="btn" type="button" data-bp-back>← Back · رجوع</button><span class="spacer"></span>
-      <button class="btn" type="button" data-bp-fake="Payment recording will be added · تسجيل دفعة هيتضاف">+ Record payment · تسجيل دفعة</button>
       <button class="btn primary" type="button" data-bp-print>🖨 Print / PDF · طباعة</button></div>
+      ${rem > 0.5 ? `<div class="card bp-noprint" style="padding:12px 16px;margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;max-width:860px;margin-inline:auto"><div class="field" style="margin:0"><label>Payment date · تاريخ الدفعة</label><input data-bp-pd="d" type="date" value="${bp.payDraft.d || TODAY}"></div><div class="field" style="margin:0"><label>Amount · المبلغ (max ${money(rem)})</label><input data-bp-pd="a" type="number" min="1" placeholder="0" value="${bp.payDraft.a}" style="width:140px"></div><button class="btn primary" type="button" data-bp-addpay>+ Record payment · تسجيل دفعة</button></div>` : ''}
       <div class="bp-paper">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap;border-bottom:3px solid #117a42;padding-bottom:18px">
           <div><img src="../assets/logo-en.png" alt="Kimiton Electric" style="height:64px;width:auto;display:block">
@@ -163,7 +173,8 @@
         <div style="display:flex;justify-content:space-between;gap:28px;flex-wrap:wrap;margin-top:20px;align-items:flex-start">
           <div style="flex:1;min-width:220px;border:2px solid ${stColor};border-radius:10px;padding:14px 16px">
             <div class="bp-k" style="margin-bottom:8px">Payment · الدفع</div>
-            <div style="display:flex;justify-content:space-between;font-size:16px;padding:3px 0"><span>Paid · دفع</span><b style="color:#117a42">${money(x.paid)} EGP</b></div>
+            ${x.pays.length ? `<table style="width:100%;font-size:13px;margin-bottom:6px;border-collapse:collapse">${x.pays.map((y, k) => `<tr><td style="padding:2px 0;color:#5b676a">${k + 1}. ${y.d}</td><td class="n">${money(y.a)}</td></tr>`).join('')}</table>` : '<div style="color:#5b676a;font-size:13px;margin-bottom:6px">No payments yet · لا توجد دفعات</div>'}
+            <div style="display:flex;justify-content:space-between;font-size:16px;padding:3px 0;border-top:1px solid #dfe5e3"><span>Paid · دفع</span><b style="color:#117a42">${money(x.paid)} EGP</b></div>
             <div style="display:flex;justify-content:space-between;font-size:18px;padding:3px 0"><span>Remaining · المتبقي</span><b style="color:${rem > 0.5 ? '#b42318' : '#117a42'}">${money(Math.max(0, rem))} EGP</b></div></div>
           <div style="min-width:260px;flex:0 0 300px">
             ${row('Subtotal · المجموع', money(t.sub))}
@@ -213,7 +224,7 @@
   const content = document.addEventListener ? document : null;
   document.addEventListener('click', e => {
     if (!['customers', 'invoices', 'inventory'].includes(bp.view) || !e.target.closest('#content')) return;
-    const t = e.target.closest('[data-bp-place],[data-bp-cust],[data-bp-newcust],[data-bp-back],[data-bp-savecust],[data-bp-newinv],[data-bp-inv],[data-bp-addline],[data-bp-rmline],[data-bp-saveinv],[data-bp-loc],[data-bp-addloc],[data-bp-fake],[data-bp-print]');
+    const t = e.target.closest('[data-bp-place],[data-bp-cust],[data-bp-newcust],[data-bp-back],[data-bp-savecust],[data-bp-newinv],[data-bp-inv],[data-bp-addline],[data-bp-rmline],[data-bp-saveinv],[data-bp-loc],[data-bp-addloc],[data-bp-fake],[data-bp-print],[data-bp-st],[data-bp-addpay]');
     if (!t) return;
     const d = t.dataset;
     if (d.bpPlace !== undefined) bp.place = d.bpPlace;
@@ -230,12 +241,14 @@
     else if (d.bpRmline !== undefined) bp.invDraft.lines.splice(+d.bpRmline, 1);
     else if (d.bpSaveinv !== undefined) {
       const x = bp.invDraft, id = Math.max(...bp.invoices.map(i => i.id)) + 1;
-      bp.invoices.unshift({ ...x, id, lines: x.lines.map(l => ({ ...l })) });
+      bp.invoices.unshift(makeInv({ id, c: x.c, date: x.date, loc: x.loc, disc: x.disc, vat: x.vat, lines: x.lines.map(l => ({ ...l })), pays: x.paid > 0 ? [{ d: x.date, a: x.paid }] : [] }));
       x.lines.forEach(l => { const k = pKey(l.p), pcs = l.qty * (l.unit === 'carton' ? ppc(l.p) : 1); bp.stock[x.loc][k] = Math.max(0, (bp.stock[x.loc][k] || 0) - pcs); bp.moves.unshift({ d: x.date, t: 'Invoice #' + id + ' · فاتورة', p: l.p, loc: x.loc, q: -l.qty, u: l.unit }); });
       bp.invDraft = null; bp.inv = id;
     }
     else if (d.bpLoc !== undefined) bp.loc = +d.bpLoc;
     else if (d.bpAddloc !== undefined) { const n = prompt('Location name · اسم المكان'); if (n) { bp.locations.push(n); bp.stock.push({}); bp.loc = bp.locations.length - 1; } }
+    else if (d.bpSt !== undefined) bp.st = d.bpSt;
+    else if (d.bpAddpay !== undefined) { const x = bp.invoices.find(i => i.id === bp.inv), a = Math.min(+bp.payDraft.a || 0, invRem(x)); if (a > 0) { x.pays.push({ d: bp.payDraft.d || TODAY, a }); bp.payDraft = { d: '', a: '' }; } else return; }
     else if (d.bpPrint !== undefined) { window.print(); return; }
     else if (d.bpFake !== undefined) { alert(d.bpFake); return; }
     e.stopPropagation(); paint(); window.scrollTo(0, 0);
@@ -245,6 +258,7 @@
     const t = e.target;
     if (!t.closest || !t.closest('#content') || !['customers', 'invoices', 'inventory'].includes(bp.view)) return;
     if (t.dataset.bpQ !== undefined) { bp.q = t.value; return paint(); }
+    if (t.dataset.bpPd) { bp.payDraft[t.dataset.bpPd] = t.value; return; }
     if (t.dataset.bpNc) { bp.newCust[t.dataset.bpNc] = t.value; return; }
     if (t.dataset.bpD) {
       const k = t.dataset.bpD, d = bp.invDraft;
