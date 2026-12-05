@@ -7,6 +7,10 @@
   const money = n => Math.round(n).toLocaleString('en-US');
   const TODAY = new Date().toISOString().slice(0, 10);
 
+  const st = document.createElement('style');
+  st.textContent = '#content input:not([type=checkbox]), #content select { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; color-scheme: light dark; } #content input:disabled { opacity: .5; } #content input::placeholder { color: var(--muted); } #content option { background: var(--panel); color: var(--ink); } #content input[type=checkbox] { accent-color: var(--green); }';
+  document.head.appendChild(st);
+
   const bp = {
     ready: false, products: [], view: '', sub: '',
     q: '', place: 'all', cust: null, inv: null, invDraft: null, loc: 0, locQ: '',
