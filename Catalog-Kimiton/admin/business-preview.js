@@ -62,11 +62,8 @@
   const age = d => Math.floor((Date.now() - new Date(d)) / 864e5);
   const custBal = ci => bp.invoices.filter(i => i.c === ci).reduce((s, i) => s + invRem(i), 0);
   const custTotal = ci => bp.invoices.filter(i => i.c === ci).reduce((s, i) => s + invTotals(i).total, 0);
-  const custStatus = ci => {
-    const late = bp.invoices.some(i => i.c === ci && invRem(i) > 0.5 && age(i.date) > 30);
-    const b = custBal(ci);
-    return late ? ['Overdue · متأخر', 'warn'] : b > 0.5 ? ['Has balance · عليه رصيد', ''] : ['Clear · مسدد', 'green'];
-  };
+  const custStatus = ci => custBal(ci) > 0.5 ? ['Has balance · عليه رصيد', ''] : ['Clear · مسدد', 'green'];
+
   const stockPieces = (li, p) => (bp.stock[li] && bp.stock[li][pKey(p)]) || 0;
   const fmtStock = (p, pcs) => { const c = ppc(p); return c > 1 ? `${Math.floor(pcs / c)} ctn + ${pcs % c} pcs` : `${pcs} pcs`; };
 
