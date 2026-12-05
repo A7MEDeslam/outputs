@@ -13,7 +13,7 @@
 
   const bp = {
     ready: false, products: [], view: '', sub: '',
-    q: '', st: 'all', fc: 'all', payErr: '', payDraft: { d: '', a: '', m: 'cash' }, place: 'all', cust: null, inv: null, invDraft: null, loc: 0, locQ: '',
+    ret: null, q: '', st: 'all', fc: 'all', payErr: '', payDraft: { d: '', a: '', m: 'cash' }, place: 'all', cust: null, inv: null, invDraft: null, loc: 0, locQ: '',
     customers: [], invoices: [], locations: ['Main warehouse · المخزن الرئيسي', 'Returns · المرتجعات'], stock: [{}, {}], moves: []
   };
 
@@ -23,7 +23,7 @@
 
   const dayAgo = n => { const x = new Date(); x.setDate(x.getDate() - n); return x.toISOString().slice(0, 10); };
   // An invoice's paid amount is always the sum of its payments (any number, on any dates).
-  const makeInv = o => Object.defineProperty({ ...o, pays: o.pays || [] }, 'paid', { enumerable: true, get() { return this.pays.reduce((s, p) => s + p.a, 0); } });
+  const makeInv = o => Object.defineProperty({ ...o, pays: o.pays || [], returns: o.returns || [] }, 'paid', { enumerable: true, get() { return this.pays.reduce((s, p) => s + p.a, 0); } });
   const H2 = (a, b, cls = '') => `<th class="${cls}"><span>${a}</span><span>${b}</span></th>`;
   const fd = d => d ? d.split('-').reverse().join('/') : '—';
   const METHOD = { cash: 'Cash · كاش', transfer: 'Transfer · تحويل' };
@@ -55,9 +55,15 @@
   }
 
   const ppc = p => +(p && p.piecesPerCarton) || 1;
-  const lineTotal = l => l.qty * (l.unit === 'carton' ? ppc(l.p) : 1) * l.price;
+  const unitPcs = l => (l.unit === 'carton' ? ppc(l.p) : 1);
+  const lineTotal = l => (l.qty - (l.ret || 0)) * unitPcs(l) * l.price;
+  const lineGross = l => l.qty * unitPcs(l) * l.price;
   const invTotals = i => { const sub = i.lines.reduce((s, l) => s + lineTotal(l), 0); const after = sub * (1 - (i.disc || 0) / 100); const vat = after * (i.vat || 0) / 100; return { sub, vat, total: after + vat }; };
-  const invRem = i => i.cancelled ? 0 : invTotals(i).total - i.paid;
+  const invRem = i => i.cancelled ? 0 : Math.max(0, invTotals(i).total - i.paid);
+  const refundDue = i => i.cancelled ? 0 : Math.max(0, i.paid - invTotals(i).total);
+  const invGross = i => i.lines.reduce((s, l) => s + lineGross(l), 0) * (1 - (i.disc || 0) / 100) * (1 + (i.vat || 0) / 100);
+  const retValue = (i, k, q) => q * unitPcs(i.lines[k]) * i.lines[k].price * (1 - (i.disc || 0) / 100) * (1 + (i.vat || 0) / 100);
+  const retCalc = (i, r) => { let amt = 0, err = ''; i.lines.forEach((l, k) => { const q = +r.q[k] || 0; if (q < 0 || q % 1) err = 'Whole numbers only · أرقام صحيحة فقط'; else if (q > l.qty - (l.ret || 0)) err = `Item ${k + 1}: more than available (${l.qty - (l.ret || 0)}) · أكبر من المتاح`; amt += retValue(i, k, q); }); return { amt, err }; };
   const invStatus = i => { if (i.cancelled) return ['Cancelled · ملغاة', 'cancel']; const r = invRem(i); return r <= 0.5 ? ['Paid · مدفوعة', 'green'] : i.paid > 0 ? ['Partial · جزئي', ''] : ['Unpaid · غير مدفوعة', 'warn']; };
   const age = d => Math.floor((Date.now() - new Date(d)) / 864e5);
   const custBal = ci => bp.invoices.filter(i => i.c === ci && !i.cancelled).reduce((s, i) => s + invRem(i), 0);
@@ -116,7 +122,7 @@
     return `${banner}<div class="toolbar">${search('Search invoice #, name, code, phone… · ابحث')}<select data-bp-fc style="min-width:230px"><option value="all">All customers · كل العملاء</option>${bp.customers.map((c, i) => `<option value="${i}" ${String(bp.fc) === String(i) ? 'selected' : ''}>${esc(c.code)} · ${esc(c.en)} · ${esc(c.phone)}</option>`).join('')}</select><button class="btn primary" type="button" data-bp-newinv="">+ New invoice · فاتورة جديدة</button></div>
       <div class="chips">${chips}</div>
       <div class="card">${list.length ? `<div class="bp-scroll"><table class="bp-compact"><thead><tr>${H2('#','')}${H2('Customer','العميل')}${H2('Code','الكود','c-code')}${H2('Phone','الرقم','c-phone')}${H2('Inv.','فواتير','c-inv')}${H2('Date','التاريخ')}${H2('Total','الإجمالي')}${H2('Paid','المدفوع')}${H2('Last pay','آخر دفعة','c-last')}${H2('Remaining','المتبقي')}${H2('Status','الحالة')}</tr></thead><tbody>
-      ${list.map(x => { const st = invStatus(x), c = bp.customers[x.c], n = bp.invoices.filter(v => v.c === x.c).length; return `<tr data-bp-inv="${x.id}"><td>#${x.id}</td><td><span class="cell-name" title="${esc(c.en)} · ${esc(c.ar)}">${esc(c.en)} · ${esc(c.ar)}</span></td><td class="c-code"><span class="code">${esc(c.code)}</span></td><td class="c-phone">${esc(c.phone)}</td><td class="c-inv">${n}</td><td>${fd(x.date)}</td><td class="price">${money(invTotals(x).total)}</td><td class="price" title="${x.pays.length} payment(s) · ${x.pays.length} دفعات">${money(x.paid)}${x.pays.length > 1 ? ` <span class="tag">${x.pays.length}×</span>` : ''}<div style="height:3px;border-radius:2px;margin-top:4px;background:linear-gradient(to right,var(--green) ${pctOf(x)}%,var(--line) ${pctOf(x)}%)"></div></td><td class="c-last">${fd(lastPay(x))}</td><td class="price">${money(invRem(x))}</td><td>${tag(st[1] === '' ? st[0] + ' ' + pctOf(x) + '%' : st[0], st[1])}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="empty">No invoices match · لا توجد فواتير مطابقة</div>`}</div>`;
+      ${list.map(x => { const st = invStatus(x), c = bp.customers[x.c], n = bp.invoices.filter(v => v.c === x.c).length; return `<tr data-bp-inv="${x.id}"><td>#${x.id}${x.returns.length ? ' <span class="tag" title="Has returns · فيها مرتجع">↩</span>' : ''}</td><td><span class="cell-name" title="${esc(c.en)} · ${esc(c.ar)}">${esc(c.en)} · ${esc(c.ar)}</span></td><td class="c-code"><span class="code">${esc(c.code)}</span></td><td class="c-phone">${esc(c.phone)}</td><td class="c-inv">${n}</td><td>${fd(x.date)}</td><td class="price">${money(invTotals(x).total)}</td><td class="price" title="${x.pays.length} payment(s) · ${x.pays.length} دفعات">${money(x.paid)}${x.pays.length > 1 ? ` <span class="tag">${x.pays.length}×</span>` : ''}<div style="height:3px;border-radius:2px;margin-top:4px;background:linear-gradient(to right,var(--green) ${pctOf(x)}%,var(--line) ${pctOf(x)}%)"></div></td><td class="c-last">${fd(lastPay(x))}</td><td class="price">${money(invRem(x))}</td><td>${tag(st[1] === '' ? st[0] + ' ' + pctOf(x) + '%' : st[0], st[1])}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="empty">No invoices match · لا توجد فواتير مطابقة</div>`}</div>`;
   }
   function invoiceForm() {
     const d = bp.invDraft, t = invTotals(d);
@@ -148,32 +154,54 @@
   // Payment timeline: invoice issued -> each payment (dated) -> fully paid, with the running balance.
   function timeline(x, t) {
     const days = d => Math.max(0, Math.round((new Date(d) - new Date(x.date)) / 864e5));
-    let left = t.total;
-    const ev = [{ d: x.date, title: 'Invoice issued · صدرت الفاتورة', amt: money(t.total) + ' EGP', left, c: 'var(--muted)' }];
-    x.pays.slice().sort((p, q) => p.d.localeCompare(q.d)).forEach((y, k) => { left -= y.a; ev.push({ d: y.d, title: `Payment ${k + 1} · دفعة ${k + 1} — ${METHOD[y.m] || ''}`, amt: '+ ' + money(y.a) + ' EGP', left, c: 'var(--green)' }); });
+    let left = invGross(x);
+    const ev = [{ d: x.date, title: 'Invoice issued · صدرت الفاتورة', amt: money(left) + ' EGP', left, c: 'var(--muted)' }];
+    let pk = 0, rk = 0;
+    [...x.pays.map(y => ({ ...y, t: 'p' })), ...x.returns.map(y => ({ ...y, t: 'r' }))].sort((a, b) => a.d.localeCompare(b.d)).forEach(y => {
+      if (y.t === 'p') { left -= y.a; pk++; ev.push({ d: y.d, title: `Payment ${pk} · دفعة ${pk} — ${METHOD[y.m] || ''}`, amt: '+ ' + money(y.a) + ' EGP', left, c: 'var(--green)' }); }
+      else { left -= y.amount; rk++; ev.push({ d: y.d, title: `Return ${rk} · مرتجع ${rk} — ${y.items.map(it => it.q + ' × ' + it.name).join(', ')}`, amt: '− ' + money(y.amount) + ' EGP', left, c: '#b7791f' }); }
+    });
     if (x.cancelled) ev.push({ d: x.cancelledAt, title: 'Invoice cancelled · أُلغيت الفاتورة (stock returned · رجع المخزون)', amt: '', left: 0, c: 'var(--danger)' });
-    else if (left <= 0.5 && x.pays.length) ev.push({ d: ev[ev.length - 1].d, title: 'Fully paid · اتسددت بالكامل ✓', amt: '', left: 0, c: 'var(--green)' });
+    else if (Math.abs(left) <= 0.5 && x.pays.length) ev.push({ d: ev[ev.length - 1].d, title: 'Fully paid · اتسددت بالكامل ✓', amt: '', left: 0, c: 'var(--green)' });
     const items = ev.map(e => `<div style="display:flex;gap:14px;position:relative;padding-bottom:18px">
       <div style="display:flex;flex-direction:column;align-items:center"><span style="width:14px;height:14px;border-radius:50%;background:${e.c};flex:none"></span><span style="flex:1;width:2px;background:var(--line)"></span></div>
-      <div style="flex:1;margin-top:-3px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b>${e.title}</b><b class="price" style="color:${e.c === 'var(--green)' ? 'var(--green)' : 'var(--ink)'}">${e.amt}</b></div>
+      <div style="flex:1;margin-top:-3px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b>${e.title}</b><b class="price" style="color:${e.c === 'var(--muted)' ? 'var(--ink)' : e.c}">${e.amt}</b></div>
       <div style="color:var(--muted);font-size:13px">${fd(e.d)} · ${days(e.d) ? 'after ' + days(e.d) + ' days · بعد ' + days(e.d) + ' يوم' : 'day 0 · يوم الفاتورة'}${e.amt && e.left > 0.5 ? ` · Remaining · المتبقي <b>${money(e.left)}</b>` : ''}</div></div></div>`).join('');
-    return `<div class="card bp-noprint" style="max-width:860px;margin:18px auto 0;padding:18px 22px"><div class="section-head"><h3>Timeline · الخط الزمني</h3><span>every payment with its date · كل دفعة وتاريخها</span></div>${items}${left > 0.5 && !x.cancelled ? `<div style="color:var(--danger);font-weight:600">Still due · لسه مستحق: ${money(left)} EGP</div>` : ''}</div>`;
+    return `<div class="card bp-noprint" style="max-width:860px;margin:18px auto 0;padding:18px 22px"><div class="section-head"><h3>Timeline · الخط الزمني</h3><span>every payment with its date · كل دفعة وتاريخها</span></div>${items}${left < -0.5 && !x.cancelled ? `<div style="color:#b7791f;font-weight:600">Refund due to customer · مستحق رده للعميل: ${money(-left)} EGP</div>` : ''}${left > 0.5 && !x.cancelled ? `<div style="color:var(--danger);font-weight:600">Still due · لسه مستحق: ${money(left)} EGP</div>` : ''}</div>`;
+  }
+
+  function returnCard(x) {
+    const r = bp.ret, c = retCalc(x, r), net = Math.max(0, invTotals(x).total - c.amt);
+    const rows = x.lines.map((l, k) => { const max = l.qty - (l.ret || 0), u = l.unit === 'carton' ? 'ctn' : 'pcs'; return `<tr style="cursor:default"><td>${k + 1}. ${esc(pName(l.p))}</td><td>${l.qty} ${u}</td><td>${l.ret || 0}</td><td>${max}</td><td><input data-bp-rq="${k}" type="number" min="0" max="${max}" step="1" value="${r.q[k] || ''}" placeholder="0" style="width:90px" ${max <= 0 ? 'disabled' : ''}></td></tr>`; }).join('');
+    return `<div class="card bp-noprint" style="max-width:860px;margin:0 auto 14px;padding:16px 20px">
+      <div class="section-head"><h3>Return from invoice #${x.id} · مرتجع من الفاتورة</h3><span>pick the item and the quantity · اختار الصنف والكمية</span></div>
+      <table><thead><tr><th>Item · الصنف</th><th>Sold · المباع</th><th>Returned · اترجع</th><th>Available · المتاح</th><th>Return qty · كمية المرتجع</th></tr></thead><tbody>${rows}</tbody></table>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:14px">
+        <div class="field" style="margin:0"><label>Date · التاريخ</label><input data-bp-rd="d" type="date" value="${r.d || TODAY}"></div>
+        <div class="field" style="margin:0"><label>Back to · يرجع إلى</label><select data-bp-rd="loc">${bp.locations.map((n, i) => `<option value="${i}" ${r.loc === i ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+        <div style="flex:1;min-width:220px;text-align:end"><div>Deducted from invoice · هتتخصم من الفاتورة: <b class="price" data-bp-ramt>${money(c.amt)}</b> EGP</div><div style="color:var(--muted)">New invoice total · إجمالي الفاتورة بعد المرتجع: <b class="price" data-bp-rnew>${money(net)}</b> EGP</div></div>
+      </div>
+      <div data-bp-rerr style="color:var(--danger);font-size:13px;font-weight:600;margin-top:8px">${esc(r.err || c.err)}</div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:10px"><button class="btn" type="button" data-bp-retcancel>Cancel · إلغاء</button><button class="btn primary" type="button" data-bp-retconfirm>Confirm return · تأكيد المرتجع</button></div></div>`;
   }
 
   function invoiceDetail() {
     const x = bp.invoices.find(i => i.id === bp.inv), c = bp.customers[x.c], t = invTotals(x), st = invStatus(x), rem = invRem(x);
     const stColor = st[1] === 'cancel' ? '#6b7280' : st[1] === 'green' ? '#117a42' : st[1] === 'warn' ? '#b42318' : '#a15c00';
-    const rows = x.lines.map((l, k) => { const pcs = l.qty * (l.unit === 'carton' ? ppc(l.p) : 1); return `<tr>
+    const rows = x.lines.map((l, k) => { const pcs = (l.qty - (l.ret || 0)) * (l.unit === 'carton' ? ppc(l.p) : 1); return `<tr>
       <td>${k + 1}</td>
       <td><div style="font-weight:600">${esc(pName(l.p))}</div><div style="color:#5b676a;font-size:12.5px">${esc((l.p && l.p.nameAr) || '')}${l.p && l.p.code ? ' · <span style="font-family:ui-monospace,Menlo,monospace">' + esc(l.p.code) + '</span>' : ''}</div></td>
-      <td>${l.qty} ${l.unit === 'carton' ? 'ctn' : 'pcs'}<div style="color:#5b676a;font-size:12.5px">${l.unit === 'carton' ? pcs + ' pcs' : ''}</div></td>
+      <td>${l.qty - (l.ret || 0)} ${l.unit === 'carton' ? 'ctn' : 'pcs'}<div style="color:#5b676a;font-size:12.5px">${l.ret ? '−' + l.ret + ' returned · مرتجع' : (l.unit === 'carton' ? pcs + ' pcs' : '')}</div></td>
       <td class="n">${money(l.price)}</td><td class="n" style="font-weight:600">${money(lineTotal(l))}</td></tr>`; }).join('');
     const row = (a, b, extra = '') => `<div style="display:flex;justify-content:space-between;gap:20px;padding:5px 0;${extra}"><span>${a}</span><span class="n">${b}</span></div>`;
     return `${banner}<div class="toolbar bp-noprint"><button class="btn" type="button" data-bp-back>← Back · رجوع</button><span class="spacer"></span>
-      ${x.cancelled ? '' : x.pays.length ? '<span style="color:var(--muted);font-size:12.5px">Locked after first payment · التعديل مقفول بعد أول دفعة</span>' : '<button class="btn" type="button" data-bp-editinv>✎ Edit · تعديل</button>'}
+      ${x.cancelled ? '' : '<button class="btn" type="button" data-bp-retopen>↩ Return · مرتجع</button>'}
+      ${x.cancelled ? '' : (x.pays.length || x.returns.length) ? '<span style="color:var(--muted);font-size:12.5px">Locked after first payment / return · التعديل مقفول</span>' : '<button class="btn" type="button" data-bp-editinv>✎ Edit · تعديل</button>'}
       ${x.cancelled ? '' : '<button class="btn" type="button" data-bp-cancelinv style="color:var(--danger)">✕ Cancel invoice · إلغاء الفاتورة</button>'}
       <button class="btn primary" type="button" data-bp-print>🖨 Print / PDF · طباعة</button></div>
       ${x.cancelled ? `<div class="card bp-noprint" style="max-width:860px;margin:0 auto 14px;padding:12px 16px;border-color:var(--danger)"><b style="color:var(--danger)">Cancelled · ملغاة</b> — ${fd(x.cancelledAt)} · items returned to ${esc(bp.locations[x.loc])} · الأصناف رجعت للمخزن${x.paid > 0 ? `<div style="margin-top:6px">Payments recorded on this invoice: <b>${money(x.paid)} EGP</b> — settle with the customer · فيه مدفوعات مسجلة، لازم تتسوّى مع العميل</div>` : ''}</div>` : ''}
+      ${refundDue(x) > 0.5 ? `<div class="card bp-noprint" style="max-width:860px;margin:0 auto 14px;padding:12px 16px;border-color:var(--amber)"><b>Refund due to customer · مستحق رده للعميل: ${money(refundDue(x))} EGP</b> — paid is more than the invoice after returns · المدفوع أكبر من الفاتورة بعد المرتجع</div>` : ''}
+      ${bp.ret ? returnCard(x) : ''}
       ${rem > 0.5 ? `<div class="card bp-noprint" style="padding:12px 16px;margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;max-width:860px;margin-inline:auto"><div class="field" style="margin:0"><label>Payment date · تاريخ الدفعة</label><input data-bp-pd="d" type="date" value="${bp.payDraft.d || TODAY}"></div><div class="field" style="margin:0"><label>Method · طريقة الدفع</label><select data-bp-pd="m">${Object.entries(METHOD).map(([k, v]) => `<option value="${k}" ${bp.payDraft.m === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div><div class="field" style="margin:0"><label>Amount · المبلغ (max ${money(rem)})</label><input data-bp-pd="a" type="number" min="1" placeholder="0" value="${bp.payDraft.a}" style="width:140px"></div><button class="btn primary" type="button" data-bp-addpay>+ Record payment · تسجيل دفعة</button><div data-bp-perr style="color:var(--danger);font-size:13px;font-weight:600;flex-basis:100%">${esc(bp.payErr)}</div></div>` : ''}
       <div class="bp-paper">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap;border-bottom:3px solid #117a42;padding-bottom:18px">
@@ -204,6 +232,7 @@
             ${x.disc ? row('Discount · خصم ' + x.disc + '%', '-' + money(t.sub * x.disc / 100)) : ''}
             ${x.vat ? row('VAT · ضريبة ' + x.vat + '%', money(t.vat)) : ''}
             ${row('<b>Total · الإجمالي</b>', '<b>' + money(t.total) + ' EGP</b>', 'border-top:2px solid #1d2528;margin-top:6px;padding-top:10px;font-size:18px')}</div>
+            ${x.returns.length ? row('<span style="color:#5b676a">Original total · الإجمالي الأصلي</span>', money(invGross(x))) + row('<span style="color:#5b676a">Returns · مرتجعات</span>', '−' + money(invGross(x) - t.total)) : ''}
         </div>
         <div style="margin-top:34px;padding-top:12px;border-top:1px solid #dfe5e3;text-align:center;color:#5b676a;font-size:12.5px">Thank you for your business · شكراً لتعاملكم معنا</div>
       </div>
@@ -241,14 +270,14 @@
   }
   window.renderBusiness = function (view, products) {
     seed(products || []);
-    if (bp.view !== view) { bp.view = view; bp.q = ''; bp.cust = null; bp.inv = null; bp.invDraft = null; }
+    if (bp.view !== view) { bp.ret = null; bp.view = view; bp.q = ''; bp.cust = null; bp.inv = null; bp.invDraft = null; }
     paint();
   };
 
   const content = document.addEventListener ? document : null;
   document.addEventListener('click', e => {
     if (!['customers', 'invoices', 'inventory'].includes(bp.view) || !e.target.closest('#content')) return;
-    const t = e.target.closest('[data-bp-place],[data-bp-cust],[data-bp-newcust],[data-bp-back],[data-bp-savecust],[data-bp-newinv],[data-bp-inv],[data-bp-addline],[data-bp-rmline],[data-bp-saveinv],[data-bp-loc],[data-bp-addloc],[data-bp-fake],[data-bp-print],[data-bp-st],[data-bp-addpay],[data-bp-editinv],[data-bp-cancelinv]');
+    const t = e.target.closest('[data-bp-place],[data-bp-cust],[data-bp-newcust],[data-bp-back],[data-bp-savecust],[data-bp-newinv],[data-bp-inv],[data-bp-addline],[data-bp-rmline],[data-bp-saveinv],[data-bp-loc],[data-bp-addloc],[data-bp-fake],[data-bp-print],[data-bp-st],[data-bp-addpay],[data-bp-editinv],[data-bp-cancelinv],[data-bp-retopen],[data-bp-retcancel],[data-bp-retconfirm]');
     if (!t) return;
     const d = t.dataset;
     if (d.bpPlace !== undefined) bp.place = d.bpPlace;
@@ -263,6 +292,19 @@
     else if (d.bpInv !== undefined) { bp.view = 'invoices'; bp.inv = +d.bpInv; }
     else if (d.bpAddline !== undefined) bp.invDraft.lines.push({ p: bp.products[0], unit: 'carton', qty: 1, price: +(bp.products[0] && bp.products[0].unitPrice) || 0 });
     else if (d.bpRmline !== undefined) bp.invDraft.lines.splice(+d.bpRmline, 1);
+    else if (d.bpRetopen !== undefined) bp.ret = { d: '', loc: 1, q: {}, err: '' };
+    else if (d.bpRetcancel !== undefined) bp.ret = null;
+    else if (d.bpRetconfirm !== undefined) {
+      const x = bp.invoices.find(i => i.id === bp.inv), r = bp.ret, c = retCalc(x, r), date = r.d || TODAY;
+      if (c.err) { r.err = c.err; }
+      else if (c.amt <= 0) { r.err = 'Enter a quantity to return · اكتب كمية المرتجع'; }
+      else {
+        const items = [];
+        x.lines.forEach((l, k) => { const q = +r.q[k] || 0; if (q > 0) { l.ret = (l.ret || 0) + q; const key = pKey(l.p); bp.stock[r.loc][key] = (bp.stock[r.loc][key] || 0) + q * unitPcs(l); bp.moves.unshift({ d: date, t: 'Return invoice #' + x.id + ' · مرتجع', p: l.p, loc: r.loc, q, u: l.unit }); items.push({ q, unit: l.unit, name: pName(l.p) }); } });
+        x.returns.push({ d: date, loc: r.loc, amount: c.amt, items });
+        bp.ret = null;
+      }
+    }
     else if (d.bpEditinv !== undefined) {
       const x = bp.invoices.find(i => i.id === bp.inv);
       bp.invDraft = { editId: x.id, c: x.c, date: x.date, loc: x.loc, disc: x.disc, vat: x.vat, paid: 0, pm: 'cash', lines: x.lines.map(l => ({ ...l })) };
@@ -271,7 +313,7 @@
       const x = bp.invoices.find(i => i.id === bp.inv);
       if (!confirm(`Cancel invoice #${x.id}? Items go back to stock. · إلغاء الفاتورة؟ الأصناف هترجع للمخزن`)) return;
       x.cancelled = true; x.cancelledAt = TODAY;
-      x.lines.forEach(l => { const k = pKey(l.p), pcs = l.qty * (l.unit === 'carton' ? ppc(l.p) : 1); bp.stock[x.loc][k] = (bp.stock[x.loc][k] || 0) + pcs; bp.moves.unshift({ d: TODAY, t: 'Cancel invoice #' + x.id + ' · إلغاء فاتورة', p: l.p, loc: x.loc, q: l.qty, u: l.unit }); });
+      x.lines.forEach(l => { const n = l.qty - (l.ret || 0); if (n <= 0) return; const k = pKey(l.p), pcs = n * unitPcs(l); bp.stock[x.loc][k] = (bp.stock[x.loc][k] || 0) + pcs; bp.moves.unshift({ d: TODAY, t: 'Cancel invoice #' + x.id + ' · إلغاء فاتورة', p: l.p, loc: x.loc, q: n, u: l.unit }); });
     }
     else if (d.bpSaveinv !== undefined) {
       const x = bp.invDraft;
@@ -309,6 +351,13 @@
     if (!t.closest || !t.closest('#content') || !['customers', 'invoices', 'inventory'].includes(bp.view)) return;
     if (t.dataset.bpQ !== undefined) { bp.q = t.value; return paint(); }
     if (t.dataset.bpFc !== undefined) { bp.fc = t.value; return paint(); }
+    if (t.dataset.bpRq !== undefined || t.dataset.bpRd) {
+      const x = bp.invoices.find(i => i.id === bp.inv), r = bp.ret;
+      if (t.dataset.bpRq !== undefined) r.q[t.dataset.bpRq] = t.value; else r[t.dataset.bpRd] = t.dataset.bpRd === 'loc' ? +t.value : t.value;
+      const c = retCalc(x, r), set = (sel, v) => { const n = document.querySelector(sel); if (n) n.textContent = v; };
+      r.err = ''; set('[data-bp-ramt]', money(c.amt)); set('[data-bp-rnew]', money(Math.max(0, invTotals(x).total - c.amt))); set('[data-bp-rerr]', c.err);
+      return;
+    }
     if (t.dataset.bpPd) {
       bp.payDraft[t.dataset.bpPd] = t.value;
       if (t.dataset.bpPd === 'a') { const x = bp.invoices.find(i => i.id === bp.inv), r = invRem(x); bp.payErr = (+t.value > r + 0.5) ? `Amount is more than the remaining ${money(r)} · المبلغ أكبر من المتبقي ${money(r)}` : ''; const el = document.querySelector('[data-bp-perr]'); if (el) el.textContent = bp.payErr; }
