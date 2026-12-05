@@ -116,7 +116,7 @@
     return `${banner}<div class="toolbar"><button class="btn" type="button" data-bp-back>← Back · رجوع</button><span class="spacer"></span><button class="btn primary" type="button" data-bp-saveinv>Save invoice · حفظ الفاتورة</button></div>
       <div class="card" style="padding:18px"><div class="grid-2">
         ${field('Customer · العميل', `<select data-bp-d="c">${bp.customers.map((c, i) => `<option value="${i}" ${d.c === i ? 'selected' : ''}>${esc(c.en)} · ${esc(c.ar)}</option>`).join('')}</select>`)}
-        ${field('Date · التاريخ', `<input data-bp-d="date" type="date" value="${d.date}">`)}
+        ${field('Invoice date · تاريخ الفاتورة', `<input data-bp-d="date" type="date" value="${d.date}">`)}
         ${field('Take stock from · السحب من', `<select data-bp-d="loc">${bp.locations.map((n, i) => `<option value="${i}" ${d.loc === i ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`)}
       </div>
       <table style="margin-top:14px"><thead><tr><th>Product · المنتج</th><th>Unit · الوحدة</th><th>Qty · الكمية</th><th>Price / piece · سعر القطعة (قابل للتعديل)</th><th>Total · الإجمالي</th><th></th></tr></thead><tbody>${lines}</tbody></table>
