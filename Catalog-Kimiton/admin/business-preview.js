@@ -8,7 +8,7 @@
   const TODAY = new Date().toISOString().slice(0, 10);
 
   const st = document.createElement('style');
-  st.textContent = '#content input:not([type=checkbox]), #content select { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; color-scheme: light dark; } #content input:disabled { opacity: .5; } #content input::placeholder { color: var(--muted); } #content option { background: var(--panel); color: var(--ink); } #content input[type=checkbox] { accent-color: var(--green); } #content .bp-scroll { container-type: inline-size; } #content .bp-compact { table-layout: auto; } #content .bp-compact th, #content .bp-compact td { padding: 9px 7px; font-size: 12.5px; white-space: nowrap; } #content .bp-compact th { font-size: 10.5px; line-height: 1.3; vertical-align: bottom; } #content .bp-compact th span { display: block; } #content .bp-compact .cell-name { display: block; max-width: 210px; overflow: hidden; text-overflow: ellipsis; } @container (max-width: 1080px) { .bp-compact .c-last, .bp-compact .c-inv, .bp-compact .c-type, .bp-compact .c-buy { display: none; } .bp-compact .cell-name { max-width: 170px; } } @container (max-width: 820px) { .bp-compact .c-phone, .bp-compact .c-place, .bp-compact .c-code { display: none; } .bp-compact .cell-name { max-width: 150px; } } .bp-pays { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 8px; } .bp-pays th { color: #5b676a; font-weight: 600; text-align: start; padding: 3px 4px; border-bottom: 1px solid #dfe5e3; } .bp-pays td { padding: 4px; } .bp-pays .n { text-align: end; } @media print { .bp-noprint { display: none !important; } } .bp-paper { background: #fff; color: #1d2528; max-width: 860px; margin: 0 auto; padding: 36px; border-radius: 12px; box-shadow: var(--shadow); } .bp-paper .n { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; } .bp-k { color: #5b676a; font-size: 12px; margin-bottom: 2px; } .bp-items { width: 100%; border-collapse: collapse; } .bp-items th { background: #117a42; color: #fff; padding: 10px 12px; font-size: 12.5px; text-align: start; } .bp-items th.n { text-align: end; } .bp-items td { padding: 11px 12px; border-bottom: 1px solid #e2e8e6; vertical-align: top; } .bp-items tbody tr { cursor: default; background: none !important; } @media print { body * { visibility: hidden; } .bp-paper, .bp-paper * { visibility: visible; } .bp-paper { position: absolute; inset: 0 auto auto 0; width: 100%; max-width: none; box-shadow: none; padding: 0; } .bp-items th { background: #117a42 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }';
+  st.textContent = '#content input:not([type=checkbox]), #content select { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; color-scheme: light dark; } #content input:disabled { opacity: .5; } #content input::placeholder { color: var(--muted); } #content option { background: var(--panel); color: var(--ink); } #content input[type=checkbox] { accent-color: var(--green); } #content .bp-scroll { container-type: inline-size; } #content .bp-compact { table-layout: auto; } #content .bp-compact th, #content .bp-compact td { padding: 9px 7px; font-size: 12.5px; white-space: nowrap; } #content .bp-compact th { font-size: 10.5px; line-height: 1.3; vertical-align: bottom; } #content .bp-compact th span { display: block; } #content .bp-compact .cell-name { display: block; max-width: 210px; overflow: hidden; text-overflow: ellipsis; } @container (max-width: 1080px) { .bp-compact .c-last, .bp-compact .c-inv, .bp-compact .c-type, .bp-compact .c-buy { display: none; } .bp-compact .cell-name { max-width: 170px; } } @container (max-width: 820px) { .bp-compact .c-phone, .bp-compact .c-place, .bp-compact .c-code { display: none; } .bp-compact .cell-name { max-width: 150px; } } .bp-pays { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 8px; } .bp-pays th { color: #5b676a; font-weight: 600; text-align: start; padding: 3px 4px; border-bottom: 1px solid #dfe5e3; } .bp-pays td { padding: 4px; } .bp-pays .n { text-align: end; } #content .tag.cancel, .bp-paper .tag.cancel { text-decoration: line-through; opacity: .75; } @media print { .bp-noprint { display: none !important; } } .bp-paper { background: #fff; color: #1d2528; max-width: 860px; margin: 0 auto; padding: 36px; border-radius: 12px; box-shadow: var(--shadow); } .bp-paper .n { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; } .bp-k { color: #5b676a; font-size: 12px; margin-bottom: 2px; } .bp-items { width: 100%; border-collapse: collapse; } .bp-items th { background: #117a42; color: #fff; padding: 10px 12px; font-size: 12.5px; text-align: start; } .bp-items th.n { text-align: end; } .bp-items td { padding: 11px 12px; border-bottom: 1px solid #e2e8e6; vertical-align: top; } .bp-items tbody tr { cursor: default; background: none !important; } @media print { body * { visibility: hidden; } .bp-paper, .bp-paper * { visibility: visible; } .bp-paper { position: absolute; inset: 0 auto auto 0; width: 100%; max-width: none; box-shadow: none; padding: 0; } .bp-items th { background: #117a42 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }';
   document.head.appendChild(st);
 
   const bp = {
@@ -57,11 +57,11 @@
   const ppc = p => +(p && p.piecesPerCarton) || 1;
   const lineTotal = l => l.qty * (l.unit === 'carton' ? ppc(l.p) : 1) * l.price;
   const invTotals = i => { const sub = i.lines.reduce((s, l) => s + lineTotal(l), 0); const after = sub * (1 - (i.disc || 0) / 100); const vat = after * (i.vat || 0) / 100; return { sub, vat, total: after + vat }; };
-  const invRem = i => invTotals(i).total - i.paid;
-  const invStatus = i => { const r = invRem(i); return r <= 0.5 ? ['Paid · مدفوعة', 'green'] : i.paid > 0 ? ['Partial · جزئي', ''] : ['Unpaid · غير مدفوعة', 'warn']; };
+  const invRem = i => i.cancelled ? 0 : invTotals(i).total - i.paid;
+  const invStatus = i => { if (i.cancelled) return ['Cancelled · ملغاة', 'cancel']; const r = invRem(i); return r <= 0.5 ? ['Paid · مدفوعة', 'green'] : i.paid > 0 ? ['Partial · جزئي', ''] : ['Unpaid · غير مدفوعة', 'warn']; };
   const age = d => Math.floor((Date.now() - new Date(d)) / 864e5);
-  const custBal = ci => bp.invoices.filter(i => i.c === ci).reduce((s, i) => s + invRem(i), 0);
-  const custTotal = ci => bp.invoices.filter(i => i.c === ci).reduce((s, i) => s + invTotals(i).total, 0);
+  const custBal = ci => bp.invoices.filter(i => i.c === ci && !i.cancelled).reduce((s, i) => s + invRem(i), 0);
+  const custTotal = ci => bp.invoices.filter(i => i.c === ci && !i.cancelled).reduce((s, i) => s + invTotals(i).total, 0);
   const custStatus = ci => custBal(ci) > 0.5 ? ['Has balance · عليه رصيد', ''] : ['Clear · مسدد', 'green'];
 
   const stockPieces = (li, p) => (bp.stock[li] && bp.stock[li][pKey(p)]) || 0;
@@ -108,10 +108,10 @@
     if (bp.invDraft) return invoiceForm();
     if (bp.inv !== null) return invoiceDetail();
     const q = bp.q.trim().toLowerCase();
-    const stKey = i => invStatus(i)[1] === 'green' ? 'paid' : invStatus(i)[1] === 'warn' ? 'unpaid' : 'part';
+    const stKey = i => invStatus(i)[1] === 'cancel' ? 'cancel' : invStatus(i)[1] === 'green' ? 'paid' : invStatus(i)[1] === 'warn' ? 'unpaid' : 'part';
     const match = i => { const c = bp.customers[i.c]; return (bp.fc === 'all' || i.c === +bp.fc) && (!q || [String(i.id), c.en.toLowerCase(), c.ar, c.code.toLowerCase(), c.phone].some(v => v.includes(q))); };
     const list = bp.invoices.filter(i => match(i) && (bp.st === 'all' || stKey(i) === bp.st));
-    const SF = [['all', 'All · الكل'], ['paid', 'Paid · مدفوعة'], ['part', 'Partial · جزئي'], ['unpaid', 'Unpaid · غير مدفوعة']];
+    const SF = [['all', 'All · الكل'], ['paid', 'Paid · مدفوعة'], ['part', 'Partial · جزئي'], ['unpaid', 'Unpaid · غير مدفوعة'], ['cancel', 'Cancelled · ملغاة']];
     const chips = SF.map(([k, n]) => `<button class="chip" type="button" data-bp-st="${k}" aria-pressed="${bp.st === k}">${n}<span class="n">${bp.invoices.filter(i => match(i) && (k === 'all' || stKey(i) === k)).length}</span></button>`).join('');
     return `${banner}<div class="toolbar">${search('Search invoice #, name, code, phone… · ابحث')}<select data-bp-fc style="min-width:230px"><option value="all">All customers · كل العملاء</option>${bp.customers.map((c, i) => `<option value="${i}" ${String(bp.fc) === String(i) ? 'selected' : ''}>${esc(c.code)} · ${esc(c.en)} · ${esc(c.phone)}</option>`).join('')}</select><button class="btn primary" type="button" data-bp-newinv="">+ New invoice · فاتورة جديدة</button></div>
       <div class="chips">${chips}</div>
@@ -126,7 +126,7 @@
       <td><input data-bp-line="${k}" data-f="qty" type="number" min="1" value="${l.qty}" style="width:80px"></td>
       <td><input data-bp-line="${k}" data-f="price" type="number" min="0" value="${l.price}" style="width:110px"></td>
       <td class="price" data-bp-lt="${k}">${money(lineTotal(l))}</td><td><button class="btn ghost sm danger" type="button" data-bp-rmline="${k}" ${d.lines.length < 2 ? 'disabled' : ''}>✕</button></td></tr>`).join('');
-    return `${banner}<div class="toolbar"><button class="btn" type="button" data-bp-back>← Back · رجوع</button><span class="spacer"></span><button class="btn primary" type="button" data-bp-saveinv>Save invoice · حفظ الفاتورة</button></div>
+    return `${banner}<div class="toolbar"><button class="btn" type="button" data-bp-back>← Back · رجوع</button><span class="spacer"></span>${d.editId ? `<b>Editing invoice #${d.editId} · تعديل فاتورة</b>` : ''}<button class="btn primary" type="button" data-bp-saveinv>${d.editId ? 'Save changes · حفظ التعديل' : 'Save invoice · حفظ الفاتورة'}</button></div>
       <div class="card" style="padding:18px"><div class="grid-2">
         ${field('Customer · العميل', `<select data-bp-d="c">${bp.customers.map((c, i) => `<option value="${i}" ${d.c === i ? 'selected' : ''}>${esc(c.en)} · ${esc(c.ar)}</option>`).join('')}</select>`)}
         ${field('Invoice date · تاريخ الفاتورة', `<input data-bp-d="date" type="date" value="${d.date}">`)}
@@ -139,8 +139,8 @@
         <label style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Discount % · خصم</span><input data-bp-d="disc" type="number" min="0" max="100" value="${d.disc}" style="width:90px"></label>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><label style="display:flex;align-items:center;gap:6px"><input data-bp-d="vatOn" type="checkbox" ${d.vat > 0 ? 'checked' : ''}> VAT · ضريبة %</label><input data-bp-d="vat" type="number" min="0" max="100" value="${d.vat}" style="width:90px" ${d.vat > 0 ? '' : 'disabled'}></div>
         <div style="display:flex;justify-content:space-between;font-size:18px"><b>Total · الإجمالي</b><b class="price"><span data-bp-total>${money(t.total)}</span> EGP</b></div>
-        <label style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Method · طريقة الدفع</span><select data-bp-d="pm" style="width:150px">${Object.entries(METHOD).map(([k, v]) => `<option value="${k}" ${d.pm === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-        <label style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Paid now · المدفوع الآن</span><input data-bp-d="paid" type="number" min="0" value="${d.paid}" style="width:130px"></label>
+        ${d.editId ? '' : `        <label style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Method · طريقة الدفع</span><select data-bp-d="pm" style="width:150px">${Object.entries(METHOD).map(([k, v]) => `<option value="${k}" ${d.pm === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+        <label style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Paid now · المدفوع الآن</span><input data-bp-d="paid" type="number" min="0" value="${d.paid}" style="width:130px"></label>`}
         <div data-bp-err style="color:var(--danger);font-size:13px;font-weight:600">${d.paid > t.total + 0.5 ? 'Paid is more than the total · المدفوع أكبر من الإجمالي' : ''}</div>
         <div style="display:flex;justify-content:space-between"><b>Remaining · المتبقي</b><b class="price" style="color:var(--danger)" data-bp-rem>${money(Math.max(0, t.total - d.paid))}</b></div>
       </div></div>`;
@@ -151,17 +151,18 @@
     let left = t.total;
     const ev = [{ d: x.date, title: 'Invoice issued · صدرت الفاتورة', amt: money(t.total) + ' EGP', left, c: 'var(--muted)' }];
     x.pays.slice().sort((p, q) => p.d.localeCompare(q.d)).forEach((y, k) => { left -= y.a; ev.push({ d: y.d, title: `Payment ${k + 1} · دفعة ${k + 1} — ${METHOD[y.m] || ''}`, amt: '+ ' + money(y.a) + ' EGP', left, c: 'var(--green)' }); });
-    if (left <= 0.5 && x.pays.length) ev.push({ d: ev[ev.length - 1].d, title: 'Fully paid · اتسددت بالكامل ✓', amt: '', left: 0, c: 'var(--green)' });
+    if (x.cancelled) ev.push({ d: x.cancelledAt, title: 'Invoice cancelled · أُلغيت الفاتورة (stock returned · رجع المخزون)', amt: '', left: 0, c: 'var(--danger)' });
+    else if (left <= 0.5 && x.pays.length) ev.push({ d: ev[ev.length - 1].d, title: 'Fully paid · اتسددت بالكامل ✓', amt: '', left: 0, c: 'var(--green)' });
     const items = ev.map(e => `<div style="display:flex;gap:14px;position:relative;padding-bottom:18px">
       <div style="display:flex;flex-direction:column;align-items:center"><span style="width:14px;height:14px;border-radius:50%;background:${e.c};flex:none"></span><span style="flex:1;width:2px;background:var(--line)"></span></div>
       <div style="flex:1;margin-top:-3px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b>${e.title}</b><b class="price" style="color:${e.c === 'var(--green)' ? 'var(--green)' : 'var(--ink)'}">${e.amt}</b></div>
       <div style="color:var(--muted);font-size:13px">${fd(e.d)} · ${days(e.d) ? 'after ' + days(e.d) + ' days · بعد ' + days(e.d) + ' يوم' : 'day 0 · يوم الفاتورة'}${e.amt && e.left > 0.5 ? ` · Remaining · المتبقي <b>${money(e.left)}</b>` : ''}</div></div></div>`).join('');
-    return `<div class="card bp-noprint" style="max-width:860px;margin:18px auto 0;padding:18px 22px"><div class="section-head"><h3>Timeline · الخط الزمني</h3><span>every payment with its date · كل دفعة وتاريخها</span></div>${items}${left > 0.5 ? `<div style="color:var(--danger);font-weight:600">Still due · لسه مستحق: ${money(left)} EGP</div>` : ''}</div>`;
+    return `<div class="card bp-noprint" style="max-width:860px;margin:18px auto 0;padding:18px 22px"><div class="section-head"><h3>Timeline · الخط الزمني</h3><span>every payment with its date · كل دفعة وتاريخها</span></div>${items}${left > 0.5 && !x.cancelled ? `<div style="color:var(--danger);font-weight:600">Still due · لسه مستحق: ${money(left)} EGP</div>` : ''}</div>`;
   }
 
   function invoiceDetail() {
     const x = bp.invoices.find(i => i.id === bp.inv), c = bp.customers[x.c], t = invTotals(x), st = invStatus(x), rem = invRem(x);
-    const stColor = st[1] === 'green' ? '#117a42' : st[1] === 'warn' ? '#b42318' : '#a15c00';
+    const stColor = st[1] === 'cancel' ? '#6b7280' : st[1] === 'green' ? '#117a42' : st[1] === 'warn' ? '#b42318' : '#a15c00';
     const rows = x.lines.map((l, k) => { const pcs = l.qty * (l.unit === 'carton' ? ppc(l.p) : 1); return `<tr>
       <td>${k + 1}</td>
       <td><div style="font-weight:600">${esc(pName(l.p))}</div><div style="color:#5b676a;font-size:12.5px">${esc((l.p && l.p.nameAr) || '')}${l.p && l.p.code ? ' · <span style="font-family:ui-monospace,Menlo,monospace">' + esc(l.p.code) + '</span>' : ''}</div></td>
@@ -169,7 +170,10 @@
       <td class="n">${money(l.price)}</td><td class="n" style="font-weight:600">${money(lineTotal(l))}</td></tr>`; }).join('');
     const row = (a, b, extra = '') => `<div style="display:flex;justify-content:space-between;gap:20px;padding:5px 0;${extra}"><span>${a}</span><span class="n">${b}</span></div>`;
     return `${banner}<div class="toolbar bp-noprint"><button class="btn" type="button" data-bp-back>← Back · رجوع</button><span class="spacer"></span>
+      ${x.cancelled ? '' : x.pays.length ? '<span style="color:var(--muted);font-size:12.5px">Locked after first payment · التعديل مقفول بعد أول دفعة</span>' : '<button class="btn" type="button" data-bp-editinv>✎ Edit · تعديل</button>'}
+      ${x.cancelled ? '' : '<button class="btn" type="button" data-bp-cancelinv style="color:var(--danger)">✕ Cancel invoice · إلغاء الفاتورة</button>'}
       <button class="btn primary" type="button" data-bp-print>🖨 Print / PDF · طباعة</button></div>
+      ${x.cancelled ? `<div class="card bp-noprint" style="max-width:860px;margin:0 auto 14px;padding:12px 16px;border-color:var(--danger)"><b style="color:var(--danger)">Cancelled · ملغاة</b> — ${fd(x.cancelledAt)} · items returned to ${esc(bp.locations[x.loc])} · الأصناف رجعت للمخزن${x.paid > 0 ? `<div style="margin-top:6px">Payments recorded on this invoice: <b>${money(x.paid)} EGP</b> — settle with the customer · فيه مدفوعات مسجلة، لازم تتسوّى مع العميل</div>` : ''}</div>` : ''}
       ${rem > 0.5 ? `<div class="card bp-noprint" style="padding:12px 16px;margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;max-width:860px;margin-inline:auto"><div class="field" style="margin:0"><label>Payment date · تاريخ الدفعة</label><input data-bp-pd="d" type="date" value="${bp.payDraft.d || TODAY}"></div><div class="field" style="margin:0"><label>Method · طريقة الدفع</label><select data-bp-pd="m">${Object.entries(METHOD).map(([k, v]) => `<option value="${k}" ${bp.payDraft.m === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div><div class="field" style="margin:0"><label>Amount · المبلغ (max ${money(rem)})</label><input data-bp-pd="a" type="number" min="1" placeholder="0" value="${bp.payDraft.a}" style="width:140px"></div><button class="btn primary" type="button" data-bp-addpay>+ Record payment · تسجيل دفعة</button><div data-bp-perr style="color:var(--danger);font-size:13px;font-weight:600;flex-basis:100%">${esc(bp.payErr)}</div></div>` : ''}
       <div class="bp-paper">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap;border-bottom:3px solid #117a42;padding-bottom:18px">
@@ -244,7 +248,7 @@
   const content = document.addEventListener ? document : null;
   document.addEventListener('click', e => {
     if (!['customers', 'invoices', 'inventory'].includes(bp.view) || !e.target.closest('#content')) return;
-    const t = e.target.closest('[data-bp-place],[data-bp-cust],[data-bp-newcust],[data-bp-back],[data-bp-savecust],[data-bp-newinv],[data-bp-inv],[data-bp-addline],[data-bp-rmline],[data-bp-saveinv],[data-bp-loc],[data-bp-addloc],[data-bp-fake],[data-bp-print],[data-bp-st],[data-bp-addpay]');
+    const t = e.target.closest('[data-bp-place],[data-bp-cust],[data-bp-newcust],[data-bp-back],[data-bp-savecust],[data-bp-newinv],[data-bp-inv],[data-bp-addline],[data-bp-rmline],[data-bp-saveinv],[data-bp-loc],[data-bp-addloc],[data-bp-fake],[data-bp-print],[data-bp-st],[data-bp-addpay],[data-bp-editinv],[data-bp-cancelinv]');
     if (!t) return;
     const d = t.dataset;
     if (d.bpPlace !== undefined) bp.place = d.bpPlace;
@@ -259,12 +263,32 @@
     else if (d.bpInv !== undefined) { bp.view = 'invoices'; bp.inv = +d.bpInv; }
     else if (d.bpAddline !== undefined) bp.invDraft.lines.push({ p: bp.products[0], unit: 'carton', qty: 1, price: +(bp.products[0] && bp.products[0].unitPrice) || 0 });
     else if (d.bpRmline !== undefined) bp.invDraft.lines.splice(+d.bpRmline, 1);
+    else if (d.bpEditinv !== undefined) {
+      const x = bp.invoices.find(i => i.id === bp.inv);
+      bp.invDraft = { editId: x.id, c: x.c, date: x.date, loc: x.loc, disc: x.disc, vat: x.vat, paid: 0, pm: 'cash', lines: x.lines.map(l => ({ ...l })) };
+    }
+    else if (d.bpCancelinv !== undefined) {
+      const x = bp.invoices.find(i => i.id === bp.inv);
+      if (!confirm(`Cancel invoice #${x.id}? Items go back to stock. · إلغاء الفاتورة؟ الأصناف هترجع للمخزن`)) return;
+      x.cancelled = true; x.cancelledAt = TODAY;
+      x.lines.forEach(l => { const k = pKey(l.p), pcs = l.qty * (l.unit === 'carton' ? ppc(l.p) : 1); bp.stock[x.loc][k] = (bp.stock[x.loc][k] || 0) + pcs; bp.moves.unshift({ d: TODAY, t: 'Cancel invoice #' + x.id + ' · إلغاء فاتورة', p: l.p, loc: x.loc, q: l.qty, u: l.unit }); });
+    }
     else if (d.bpSaveinv !== undefined) {
-      if (bp.invDraft.paid > invTotals(bp.invDraft).total + 0.5) return;
-      const x = bp.invDraft, id = Math.max(...bp.invoices.map(i => i.id)) + 1;
-      bp.invoices.unshift(makeInv({ id, c: x.c, date: x.date, loc: x.loc, disc: x.disc, vat: x.vat, lines: x.lines.map(l => ({ ...l })), pays: x.paid > 0 ? [{ d: x.date, a: x.paid, m: x.pm }] : [] }));
-      x.lines.forEach(l => { const k = pKey(l.p), pcs = l.qty * (l.unit === 'carton' ? ppc(l.p) : 1); bp.stock[x.loc][k] = Math.max(0, (bp.stock[x.loc][k] || 0) - pcs); bp.moves.unshift({ d: x.date, t: 'Invoice #' + id + ' · فاتورة', p: l.p, loc: x.loc, q: -l.qty, u: l.unit }); });
-      bp.invDraft = null; bp.inv = id;
+      const x = bp.invDraft;
+      if (x.paid > invTotals(x).total + 0.5) return;
+      const pcsOf = l => l.qty * (l.unit === 'carton' ? ppc(l.p) : 1);
+      if (x.editId) {
+        const inv = bp.invoices.find(i => i.id === x.editId);
+        inv.lines.forEach(l => { const k = pKey(l.p); bp.stock[inv.loc][k] = (bp.stock[inv.loc][k] || 0) + pcsOf(l); });
+        x.lines.forEach(l => { const k = pKey(l.p); bp.stock[x.loc][k] = Math.max(0, (bp.stock[x.loc][k] || 0) - pcsOf(l)); bp.moves.unshift({ d: TODAY, t: 'Edit invoice #' + inv.id + ' · تعديل فاتورة', p: l.p, loc: x.loc, q: -l.qty, u: l.unit }); });
+        Object.assign(inv, { c: x.c, date: x.date, loc: x.loc, disc: x.disc, vat: x.vat, lines: x.lines.map(l => ({ ...l })) });
+        bp.invDraft = null; bp.inv = inv.id;
+      } else {
+        const id = Math.max(...bp.invoices.map(i => i.id)) + 1;
+        bp.invoices.unshift(makeInv({ id, c: x.c, date: x.date, loc: x.loc, disc: x.disc, vat: x.vat, lines: x.lines.map(l => ({ ...l })), pays: x.paid > 0 ? [{ d: x.date, a: x.paid, m: x.pm }] : [] }));
+        x.lines.forEach(l => { const k = pKey(l.p); bp.stock[x.loc][k] = Math.max(0, (bp.stock[x.loc][k] || 0) - pcsOf(l)); bp.moves.unshift({ d: x.date, t: 'Invoice #' + id + ' · فاتورة', p: l.p, loc: x.loc, q: -l.qty, u: l.unit }); });
+        bp.invDraft = null; bp.inv = id;
+      }
     }
     else if (d.bpLoc !== undefined) bp.loc = +d.bpLoc;
     else if (d.bpAddloc !== undefined) { const n = prompt('Location name · اسم المكان'); if (n) { bp.locations.push(n); bp.stock.push({}); bp.loc = bp.locations.length - 1; } }
