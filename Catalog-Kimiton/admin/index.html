@@ -213,6 +213,10 @@
       <div class="logo"><img src="../assets/logo-en.png" alt="Kimiton Electric" width="1100" height="420"></div>
       <button class="nav-btn" data-view="products" type="button">📦 <span>Products · المنتجات</span><span class="count" id="count-products">0</span></button>
       <button class="nav-btn" data-view="categories" type="button">🗂️ <span>Categories · الكاتيجوريز</span><span class="count" id="count-categories">0</span></button>
+      <div class="nav-sep" style="margin:12px 12px 4px;font-size:11px;color:#8fa09c;text-transform:uppercase;letter-spacing:.06em">Business · الأعمال <span style="opacity:.7">(preview · تجريبي)</span></div>
+      <button class="nav-btn" data-view="customers" type="button">👥 <span>Customers · العملاء</span></button>
+      <button class="nav-btn" data-view="invoices" type="button">🧾 <span>Invoices · الفواتير</span></button>
+      <button class="nav-btn" data-view="inventory" type="button">🏬 <span>Inventory · المخزن</span></button>
       <div class="foot">Kimiton admin · لوحة الإدارة</div>
     </aside>
 
@@ -616,7 +620,8 @@
 
       function render() {
         if (state.view === 'products') renderProducts();
-        else renderCategories();
+        else if (state.view === 'categories') renderCategories();
+        else window.renderBusiness(state.view, state.products);
         refreshChrome();
       }
 
@@ -1058,5 +1063,6 @@
       boot();
     })();
   </script>
+  <script src="business-preview.js"></script>
 </body>
 </html>
