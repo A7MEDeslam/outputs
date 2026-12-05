@@ -8,7 +8,7 @@
   const TODAY = new Date().toISOString().slice(0, 10);
 
   const st = document.createElement('style');
-  st.textContent = '#content input:not([type=checkbox]), #content select { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; color-scheme: light dark; } #content input:disabled { opacity: .5; } #content input::placeholder { color: var(--muted); } #content option { background: var(--panel); color: var(--ink); } #content input[type=checkbox] { accent-color: var(--green); }';
+  st.textContent = '#content input:not([type=checkbox]), #content select { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; color-scheme: light dark; } #content input:disabled { opacity: .5; } #content input::placeholder { color: var(--muted); } #content option { background: var(--panel); color: var(--ink); } #content input[type=checkbox] { accent-color: var(--green); } .bp-paper { background: #fff; color: #1d2528; max-width: 860px; margin: 0 auto; padding: 36px; border-radius: 12px; box-shadow: var(--shadow); } .bp-paper .n { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; } .bp-k { color: #5b676a; font-size: 12px; margin-bottom: 2px; } .bp-items { width: 100%; border-collapse: collapse; } .bp-items th { background: #117a42; color: #fff; padding: 10px 12px; font-size: 12.5px; text-align: start; } .bp-items th.n { text-align: end; } .bp-items td { padding: 11px 12px; border-bottom: 1px solid #e2e8e6; vertical-align: top; } .bp-items tbody tr { cursor: default; background: none !important; } @media print { body * { visibility: hidden; } .bp-paper, .bp-paper * { visibility: visible; } .bp-paper { position: absolute; inset: 0 auto auto 0; width: 100%; max-width: none; box-shadow: none; padding: 0; } .bp-items th { background: #117a42 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }';
   document.head.appendChild(st);
 
   const bp = {
@@ -131,21 +131,48 @@
       </div></div>`;
   }
   function invoiceDetail() {
-    const x = bp.invoices.find(i => i.id === bp.inv), c = bp.customers[x.c], t = invTotals(x), st = invStatus(x);
-    return `${banner}<div class="toolbar"><button class="btn" type="button" data-bp-back>← Back · رجوع</button><span class="spacer"></span><button class="btn" type="button" data-bp-fake="Payment recording will be added · تسجيل دفعة هيتضاف">+ Record payment · تسجيل دفعة</button><button class="btn" type="button" data-bp-fake="PDF / WhatsApp will be added · PDF وواتساب هيتضافوا">PDF / WhatsApp</button></div>
-      <div class="card" style="padding:22px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:3px solid var(--green);padding-bottom:12px;margin-bottom:14px">
-        <div><div style="font-size:24px;font-weight:700;letter-spacing:2px">KIMITON</div><div class="name-ar">Kimiton Electric · Middle East Agent</div></div>
-        <div style="text-align:end"><b>Invoice · فاتورة #${x.id}</b><div class="name-ar">${x.date}</div>${tag(st[0], st[1])}</div></div>
-        <div style="margin-bottom:12px"><div class="name-ar">Bill to · الفاتورة إلى</div><b>${esc(c.en)} · ${esc(c.ar)}</b><div>${esc(c.phone)} · ${esc(c.place)}</div></div>
-        <table><thead><tr><th>Product · المنتج</th><th>Qty · الكمية</th><th>Price · السعر</th><th>Total · الإجمالي</th></tr></thead><tbody>
-        ${x.lines.map(l => `<tr style="cursor:default"><td>${esc(pName(l.p))}</td><td>${l.qty} ${l.unit === 'carton' ? 'ctn × ' + ppc(l.p) : 'pcs'}</td><td class="price">${money(l.price)}</td><td class="price">${money(lineTotal(l))}</td></tr>`).join('')}</tbody></table>
-        <div style="margin-inline-start:auto;max-width:300px;margin-top:14px;display:grid;gap:6px">
-          <div style="display:flex;justify-content:space-between"><span>Subtotal</span><span class="price">${money(t.sub)}</span></div>
-          ${x.disc ? `<div style="display:flex;justify-content:space-between"><span>Discount ${x.disc}%</span><span class="price">-${money(t.sub * x.disc / 100)}</span></div>` : ''}
-          ${x.vat ? `<div style="display:flex;justify-content:space-between"><span>VAT ${x.vat}%</span><span class="price">${money(t.vat)}</span></div>` : ''}
-          <div style="display:flex;justify-content:space-between;font-size:18px"><b>Total · الإجمالي</b><b class="price">${money(t.total)} EGP</b></div>
-          <div style="display:flex;justify-content:space-between"><span>Paid · المدفوع</span><span class="price">${money(x.paid)}</span></div>
-          <div style="display:flex;justify-content:space-between"><b>Remaining · المتبقي</b><b class="price" style="color:var(--danger)">${money(invRem(x))}</b></div></div></div>`;
+    const x = bp.invoices.find(i => i.id === bp.inv), c = bp.customers[x.c], t = invTotals(x), st = invStatus(x), rem = invRem(x);
+    const stColor = st[1] === 'green' ? '#117a42' : st[1] === 'warn' ? '#b42318' : '#a15c00';
+    const rows = x.lines.map((l, k) => { const pcs = l.qty * (l.unit === 'carton' ? ppc(l.p) : 1); return `<tr>
+      <td>${k + 1}</td>
+      <td><div style="font-weight:600">${esc(pName(l.p))}</div><div style="color:#5b676a;font-size:12.5px">${esc((l.p && l.p.nameAr) || '')}${l.p && l.p.code ? ' · <span style="font-family:ui-monospace,Menlo,monospace">' + esc(l.p.code) + '</span>' : ''}</div></td>
+      <td>${l.qty} ${l.unit === 'carton' ? 'ctn' : 'pcs'}<div style="color:#5b676a;font-size:12.5px">${l.unit === 'carton' ? pcs + ' pcs' : ''}</div></td>
+      <td class="n">${money(l.price)}</td><td class="n" style="font-weight:600">${money(lineTotal(l))}</td></tr>`; }).join('');
+    const row = (a, b, extra = '') => `<div style="display:flex;justify-content:space-between;gap:20px;padding:5px 0;${extra}"><span>${a}</span><span class="n">${b}</span></div>`;
+    return `${banner}<div class="toolbar bp-noprint"><button class="btn" type="button" data-bp-back>← Back · رجوع</button><span class="spacer"></span>
+      <button class="btn" type="button" data-bp-fake="Payment recording will be added · تسجيل دفعة هيتضاف">+ Record payment · تسجيل دفعة</button>
+      <button class="btn primary" type="button" data-bp-print>🖨 Print / PDF · طباعة</button></div>
+      <div class="bp-paper">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap;border-bottom:3px solid #117a42;padding-bottom:18px">
+          <div><img src="../assets/logo-en.png" alt="Kimiton Electric" style="height:64px;width:auto;display:block">
+            <div style="margin-top:8px;font-weight:700;font-size:15px">Kimiton Electric · كيميتون إلكتريك</div>
+            <div style="color:#5b676a;font-size:13px">Middle East Agent · الوكيل في الشرق الأوسط</div></div>
+          <div style="text-align:end"><div style="font-size:26px;font-weight:800;letter-spacing:1px;color:#117a42">INVOICE · فاتورة</div>
+            <div style="font-size:15px;margin-top:4px"><b>No. · رقم</b> #${x.id}</div>
+            <div style="color:#5b676a;font-size:13.5px">Date · التاريخ: ${x.date}</div>
+            <div style="margin-top:8px"><span style="display:inline-block;border:2px solid ${stColor};color:${stColor};font-weight:700;border-radius:6px;padding:2px 12px;font-size:13px">${st[0]}</span></div></div>
+        </div>
+        <div style="margin:18px 0;padding:14px 16px;background:#f4f7f6;border-radius:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
+          <div style="grid-column:1/-1;color:#5b676a;font-size:12px;text-transform:uppercase;letter-spacing:.06em">Bill to · العميل</div>
+          <div><div class="bp-k">Name · الاسم</div><b>${esc(c.en)}</b><div>${esc(c.ar)}</div></div>
+          <div><div class="bp-k">Code · الكود</div><b style="font-family:ui-monospace,Menlo,monospace">${esc(c.code)}</b></div>
+          <div><div class="bp-k">Phone · الرقم</div><b>${esc(c.phone)}</b></div>
+          <div><div class="bp-k">Place · المكان</div><b>${esc(c.place)}</b></div>
+        </div>
+        <table class="bp-items"><thead><tr><th style="width:36px">#</th><th>Item · الصنف</th><th>Qty · الكمية</th><th class="n">Price / pc · سعر القطعة</th><th class="n">Total · الإجمالي</th></tr></thead><tbody>${rows}</tbody></table>
+        <div style="display:flex;justify-content:space-between;gap:28px;flex-wrap:wrap;margin-top:20px;align-items:flex-start">
+          <div style="flex:1;min-width:220px;border:2px solid ${stColor};border-radius:10px;padding:14px 16px">
+            <div class="bp-k" style="margin-bottom:8px">Payment · الدفع</div>
+            <div style="display:flex;justify-content:space-between;font-size:16px;padding:3px 0"><span>Paid · دفع</span><b style="color:#117a42">${money(x.paid)} EGP</b></div>
+            <div style="display:flex;justify-content:space-between;font-size:18px;padding:3px 0"><span>Remaining · المتبقي</span><b style="color:${rem > 0.5 ? '#b42318' : '#117a42'}">${money(Math.max(0, rem))} EGP</b></div></div>
+          <div style="min-width:260px;flex:0 0 300px">
+            ${row('Subtotal · المجموع', money(t.sub))}
+            ${x.disc ? row('Discount · خصم ' + x.disc + '%', '-' + money(t.sub * x.disc / 100)) : ''}
+            ${x.vat ? row('VAT · ضريبة ' + x.vat + '%', money(t.vat)) : ''}
+            ${row('<b>Total · الإجمالي</b>', '<b>' + money(t.total) + ' EGP</b>', 'border-top:2px solid #1d2528;margin-top:6px;padding-top:10px;font-size:18px')}</div>
+        </div>
+        <div style="margin-top:34px;padding-top:12px;border-top:1px solid #dfe5e3;text-align:center;color:#5b676a;font-size:12.5px">Thank you for your business · شكراً لتعاملكم معنا</div>
+      </div>`;
   }
 
   // ---------- Inventory ----------
@@ -186,7 +213,7 @@
   const content = document.addEventListener ? document : null;
   document.addEventListener('click', e => {
     if (!['customers', 'invoices', 'inventory'].includes(bp.view) || !e.target.closest('#content')) return;
-    const t = e.target.closest('[data-bp-place],[data-bp-cust],[data-bp-newcust],[data-bp-back],[data-bp-savecust],[data-bp-newinv],[data-bp-inv],[data-bp-addline],[data-bp-rmline],[data-bp-saveinv],[data-bp-loc],[data-bp-addloc],[data-bp-fake]');
+    const t = e.target.closest('[data-bp-place],[data-bp-cust],[data-bp-newcust],[data-bp-back],[data-bp-savecust],[data-bp-newinv],[data-bp-inv],[data-bp-addline],[data-bp-rmline],[data-bp-saveinv],[data-bp-loc],[data-bp-addloc],[data-bp-fake],[data-bp-print]');
     if (!t) return;
     const d = t.dataset;
     if (d.bpPlace !== undefined) bp.place = d.bpPlace;
@@ -209,6 +236,7 @@
     }
     else if (d.bpLoc !== undefined) bp.loc = +d.bpLoc;
     else if (d.bpAddloc !== undefined) { const n = prompt('Location name · اسم المكان'); if (n) { bp.locations.push(n); bp.stock.push({}); bp.loc = bp.locations.length - 1; } }
+    else if (d.bpPrint !== undefined) { window.print(); return; }
     else if (d.bpFake !== undefined) { alert(d.bpFake); return; }
     e.stopPropagation(); paint(); window.scrollTo(0, 0);
   }, true);
