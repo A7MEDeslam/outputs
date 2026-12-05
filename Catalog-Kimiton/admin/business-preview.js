@@ -13,7 +13,7 @@
 
   const bp = {
     ready: false, products: [], view: '', sub: '',
-    q: '', st: 'all', payDraft: { d: '', a: '' }, place: 'all', cust: null, inv: null, invDraft: null, loc: 0, locQ: '',
+    q: '', st: 'all', payDraft: { d: '', a: '', m: 'cash' }, place: 'all', cust: null, inv: null, invDraft: null, loc: 0, locQ: '',
     customers: [], invoices: [], locations: ['Main warehouse · المخزن الرئيسي', 'Returns · المرتجعات'], stock: [{}, {}], moves: []
   };
 
@@ -24,6 +24,7 @@
   const dayAgo = n => { const x = new Date(); x.setDate(x.getDate() - n); return x.toISOString().slice(0, 10); };
   // An invoice's paid amount is always the sum of its payments (any number, on any dates).
   const makeInv = o => Object.defineProperty({ ...o, pays: o.pays || [] }, 'paid', { enumerable: true, get() { return this.pays.reduce((s, p) => s + p.a, 0); } });
+  const METHOD = { cash: 'Cash · كاش', transfer: 'Transfer · تحويل' };
   const lastPay = i => i.pays.length ? i.pays.map(p => p.d).sort().pop() : '';
 
   function seed(products) {
@@ -33,7 +34,7 @@
       ['Upper Egypt Market', 'سوق الصعيد', 'Trader'], ['Mr. Hassan', 'أ. حسن', 'Individual'], ['Mrs. Mona', 'مدام منى', 'Individual'], ['Tanta Electronics', 'طنطا للإلكترونيات', 'Trader']];
     bp.customers = names.map((n, i) => ({ code: 'C-' + String(i + 1).padStart(3, '0'), en: n[0], ar: n[1], type: n[2], phone: '01' + (0 + i % 3) + String(1112233 + i * 1111111).slice(0, 8), place: PLACES[[0, 2, 3, 4, 1, 1, 5][i]], note: '' }));
     const P = i => products.length ? products[i % products.length] : null;
-    const mk = (id, c, d, lines, vat, disc, pays) => makeInv({ id, c, date: d, lines: lines.map(l => ({ p: P(l[0]), unit: l[1], qty: l[2], price: l[3] })), vat, disc, loc: 0, pays: (pays || []).map(([n, a]) => ({ d: dayAgo(n), a })) });
+    const mk = (id, c, d, lines, vat, disc, pays) => makeInv({ id, c, date: d, lines: lines.map(l => ({ p: P(l[0]), unit: l[1], qty: l[2], price: l[3] })), vat, disc, loc: 0, pays: (pays || []).map(([n, a], k) => ({ d: dayAgo(n), a, m: k % 2 ? 'transfer' : 'cash' })) });
     const d = dayAgo;
     bp.invoices = [
       mk(1006, 0, d(2), [[0, 'carton', 10, 1199], [3, 'carton', 5, 1499]], 14, 0, []),
@@ -136,6 +137,7 @@
         <label style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Discount % · خصم</span><input data-bp-d="disc" type="number" min="0" max="100" value="${d.disc}" style="width:90px"></label>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><label style="display:flex;align-items:center;gap:6px"><input data-bp-d="vatOn" type="checkbox" ${d.vat > 0 ? 'checked' : ''}> VAT · ضريبة %</label><input data-bp-d="vat" type="number" min="0" max="100" value="${d.vat}" style="width:90px" ${d.vat > 0 ? '' : 'disabled'}></div>
         <div style="display:flex;justify-content:space-between;font-size:18px"><b>Total · الإجمالي</b><b class="price"><span data-bp-total>${money(t.total)}</span> EGP</b></div>
+        <label style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Method · طريقة الدفع</span><select data-bp-d="pm" style="width:150px">${Object.entries(METHOD).map(([k, v]) => `<option value="${k}" ${d.pm === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <label style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Paid now · المدفوع الآن</span><input data-bp-d="paid" type="number" min="0" value="${d.paid}" style="width:130px"></label>
         <div style="display:flex;justify-content:space-between"><b>Remaining · المتبقي</b><b class="price" style="color:var(--danger)" data-bp-rem>${money(Math.max(0, t.total - d.paid))}</b></div>
       </div></div>`;
@@ -145,7 +147,7 @@
     const days = d => Math.max(0, Math.round((new Date(d) - new Date(x.date)) / 864e5));
     let left = t.total;
     const ev = [{ d: x.date, title: 'Invoice issued · صدرت الفاتورة', amt: money(t.total) + ' EGP', left, c: 'var(--muted)' }];
-    x.pays.slice().sort((p, q) => p.d.localeCompare(q.d)).forEach((y, k) => { left -= y.a; ev.push({ d: y.d, title: `Payment ${k + 1} · دفعة ${k + 1}`, amt: '+ ' + money(y.a) + ' EGP', left, c: 'var(--green)' }); });
+    x.pays.slice().sort((p, q) => p.d.localeCompare(q.d)).forEach((y, k) => { left -= y.a; ev.push({ d: y.d, title: `Payment ${k + 1} · دفعة ${k + 1} — ${METHOD[y.m] || ''}`, amt: '+ ' + money(y.a) + ' EGP', left, c: 'var(--green)' }); });
     if (left <= 0.5 && x.pays.length) ev.push({ d: ev[ev.length - 1].d, title: 'Fully paid · اتسددت بالكامل ✓', amt: '', left: 0, c: 'var(--green)' });
     const items = ev.map(e => `<div style="display:flex;gap:14px;position:relative;padding-bottom:18px">
       <div style="display:flex;flex-direction:column;align-items:center"><span style="width:14px;height:14px;border-radius:50%;background:${e.c};flex:none"></span><span style="flex:1;width:2px;background:var(--line)"></span></div>
@@ -165,7 +167,7 @@
     const row = (a, b, extra = '') => `<div style="display:flex;justify-content:space-between;gap:20px;padding:5px 0;${extra}"><span>${a}</span><span class="n">${b}</span></div>`;
     return `${banner}<div class="toolbar bp-noprint"><button class="btn" type="button" data-bp-back>← Back · رجوع</button><span class="spacer"></span>
       <button class="btn primary" type="button" data-bp-print>🖨 Print / PDF · طباعة</button></div>
-      ${rem > 0.5 ? `<div class="card bp-noprint" style="padding:12px 16px;margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;max-width:860px;margin-inline:auto"><div class="field" style="margin:0"><label>Payment date · تاريخ الدفعة</label><input data-bp-pd="d" type="date" value="${bp.payDraft.d || TODAY}"></div><div class="field" style="margin:0"><label>Amount · المبلغ (max ${money(rem)})</label><input data-bp-pd="a" type="number" min="1" placeholder="0" value="${bp.payDraft.a}" style="width:140px"></div><button class="btn primary" type="button" data-bp-addpay>+ Record payment · تسجيل دفعة</button></div>` : ''}
+      ${rem > 0.5 ? `<div class="card bp-noprint" style="padding:12px 16px;margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;max-width:860px;margin-inline:auto"><div class="field" style="margin:0"><label>Payment date · تاريخ الدفعة</label><input data-bp-pd="d" type="date" value="${bp.payDraft.d || TODAY}"></div><div class="field" style="margin:0"><label>Method · طريقة الدفع</label><select data-bp-pd="m">${Object.entries(METHOD).map(([k, v]) => `<option value="${k}" ${bp.payDraft.m === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div><div class="field" style="margin:0"><label>Amount · المبلغ (max ${money(rem)})</label><input data-bp-pd="a" type="number" min="1" placeholder="0" value="${bp.payDraft.a}" style="width:140px"></div><button class="btn primary" type="button" data-bp-addpay>+ Record payment · تسجيل دفعة</button></div>` : ''}
       <div class="bp-paper">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap;border-bottom:3px solid #117a42;padding-bottom:18px">
           <div><img src="../assets/logo-en.png" alt="Kimiton Electric" style="height:64px;width:auto;display:block">
@@ -187,7 +189,7 @@
         <div style="display:flex;justify-content:space-between;gap:28px;flex-wrap:wrap;margin-top:20px;align-items:flex-start">
           <div style="flex:1;min-width:220px;border:2px solid ${stColor};border-radius:10px;padding:14px 16px">
             <div class="bp-k" style="margin-bottom:8px">Payment · الدفع</div>
-            ${x.pays.length ? `<table style="width:100%;font-size:13px;margin-bottom:6px;border-collapse:collapse">${x.pays.map((y, k) => `<tr><td style="padding:2px 0;color:#5b676a">${k + 1}. ${y.d}</td><td class="n">${money(y.a)}</td></tr>`).join('')}</table>` : '<div style="color:#5b676a;font-size:13px;margin-bottom:6px">No payments yet · لا توجد دفعات</div>'}
+            ${x.pays.length ? `<table style="width:100%;font-size:13px;margin-bottom:6px;border-collapse:collapse">${x.pays.map((y, k) => `<tr><td style="padding:2px 0;color:#5b676a">${k + 1}. ${y.d} · ${METHOD[y.m] || ''}</td><td class="n">${money(y.a)}</td></tr>`).join('')}</table>` : '<div style="color:#5b676a;font-size:13px;margin-bottom:6px">No payments yet · لا توجد دفعات</div>'}
             <div style="display:flex;justify-content:space-between;font-size:16px;padding:3px 0;border-top:1px solid #dfe5e3"><span>Paid · دفع</span><b style="color:#117a42">${money(x.paid)} EGP</b></div>
             <div style="display:flex;justify-content:space-between;font-size:18px;padding:3px 0"><span>Remaining · المتبقي</span><b style="color:${rem > 0.5 ? '#b42318' : '#117a42'}">${money(Math.max(0, rem))} EGP</b></div></div>
           <div style="min-width:260px;flex:0 0 300px">
@@ -249,21 +251,21 @@
     else if (d.bpSavecust !== undefined) { if (bp.newCust.en || bp.newCust.ar) { bp.customers.push(bp.newCust); } bp.cust = null; }
     else if (d.bpNewinv !== undefined) {
       bp.view = 'invoices'; bp.cust = null; bp.inv = null;
-      bp.invDraft = { c: d.bpNewinv === '' ? 0 : +d.bpNewinv, date: TODAY, loc: 0, disc: 0, vat: 0, paid: 0, lines: [{ p: bp.products[0], unit: 'carton', qty: 1, price: +(bp.products[0] && bp.products[0].unitPrice) || 0 }] };
+      bp.invDraft = { c: d.bpNewinv === '' ? 0 : +d.bpNewinv, date: TODAY, loc: 0, disc: 0, vat: 0, paid: 0, pm: 'cash', lines: [{ p: bp.products[0], unit: 'carton', qty: 1, price: +(bp.products[0] && bp.products[0].unitPrice) || 0 }] };
     }
     else if (d.bpInv !== undefined) { bp.view = 'invoices'; bp.inv = +d.bpInv; }
     else if (d.bpAddline !== undefined) bp.invDraft.lines.push({ p: bp.products[0], unit: 'carton', qty: 1, price: +(bp.products[0] && bp.products[0].unitPrice) || 0 });
     else if (d.bpRmline !== undefined) bp.invDraft.lines.splice(+d.bpRmline, 1);
     else if (d.bpSaveinv !== undefined) {
       const x = bp.invDraft, id = Math.max(...bp.invoices.map(i => i.id)) + 1;
-      bp.invoices.unshift(makeInv({ id, c: x.c, date: x.date, loc: x.loc, disc: x.disc, vat: x.vat, lines: x.lines.map(l => ({ ...l })), pays: x.paid > 0 ? [{ d: x.date, a: x.paid }] : [] }));
+      bp.invoices.unshift(makeInv({ id, c: x.c, date: x.date, loc: x.loc, disc: x.disc, vat: x.vat, lines: x.lines.map(l => ({ ...l })), pays: x.paid > 0 ? [{ d: x.date, a: x.paid, m: x.pm }] : [] }));
       x.lines.forEach(l => { const k = pKey(l.p), pcs = l.qty * (l.unit === 'carton' ? ppc(l.p) : 1); bp.stock[x.loc][k] = Math.max(0, (bp.stock[x.loc][k] || 0) - pcs); bp.moves.unshift({ d: x.date, t: 'Invoice #' + id + ' · فاتورة', p: l.p, loc: x.loc, q: -l.qty, u: l.unit }); });
       bp.invDraft = null; bp.inv = id;
     }
     else if (d.bpLoc !== undefined) bp.loc = +d.bpLoc;
     else if (d.bpAddloc !== undefined) { const n = prompt('Location name · اسم المكان'); if (n) { bp.locations.push(n); bp.stock.push({}); bp.loc = bp.locations.length - 1; } }
     else if (d.bpSt !== undefined) bp.st = d.bpSt;
-    else if (d.bpAddpay !== undefined) { const x = bp.invoices.find(i => i.id === bp.inv), a = Math.min(+bp.payDraft.a || 0, invRem(x)); if (a > 0) { x.pays.push({ d: bp.payDraft.d || TODAY, a }); bp.payDraft = { d: '', a: '' }; } else return; }
+    else if (d.bpAddpay !== undefined) { const x = bp.invoices.find(i => i.id === bp.inv), a = Math.min(+bp.payDraft.a || 0, invRem(x)); if (a > 0) { x.pays.push({ d: bp.payDraft.d || TODAY, a, m: bp.payDraft.m || 'cash' }); bp.payDraft = { d: '', a: '', m: bp.payDraft.m || 'cash' }; } else return; }
     else if (d.bpPrint !== undefined) { window.print(); return; }
     else if (d.bpFake !== undefined) { alert(d.bpFake); return; }
     e.stopPropagation(); paint(); window.scrollTo(0, 0);
@@ -280,6 +282,7 @@
       if (k === 'vatOn') d.vat = t.checked ? 14 : 0;
       else if (['c', 'loc'].includes(k)) d[k] = +t.value;
       else if (k === 'date') d.date = t.value;
+      else if (k === 'pm') d.pm = t.value;
       else d[k] = +t.value || 0;
       if (t.type === 'checkbox' || t.tagName === 'SELECT') return paint();
       return liveTotals();
