@@ -112,7 +112,7 @@
       <td><select data-bp-line="${k}" data-f="unit"><option value="carton" ${l.unit === 'carton' ? 'selected' : ''}>Carton · كرتونة</option><option value="piece" ${l.unit === 'piece' ? 'selected' : ''}>Piece · قطعة</option></select></td>
       <td><input data-bp-line="${k}" data-f="qty" type="number" min="1" value="${l.qty}" style="width:80px"></td>
       <td><input data-bp-line="${k}" data-f="price" type="number" min="0" value="${l.price}" style="width:110px"></td>
-      <td class="price">${money(lineTotal(l))}</td><td><button class="btn ghost sm danger" type="button" data-bp-rmline="${k}" ${d.lines.length < 2 ? 'disabled' : ''}>✕</button></td></tr>`).join('');
+      <td class="price" data-bp-lt="${k}">${money(lineTotal(l))}</td><td><button class="btn ghost sm danger" type="button" data-bp-rmline="${k}" ${d.lines.length < 2 ? 'disabled' : ''}>✕</button></td></tr>`).join('');
     return `${banner}<div class="toolbar"><button class="btn" type="button" data-bp-back>← Back · رجوع</button><span class="spacer"></span><button class="btn primary" type="button" data-bp-saveinv>Save invoice · حفظ الفاتورة</button></div>
       <div class="card" style="padding:18px"><div class="grid-2">
         ${field('Customer · العميل', `<select data-bp-d="c">${bp.customers.map((c, i) => `<option value="${i}" ${d.c === i ? 'selected' : ''}>${esc(c.en)} · ${esc(c.ar)}</option>`).join('')}</select>`)}
@@ -122,12 +122,12 @@
       <table style="margin-top:14px"><thead><tr><th>Product · المنتج</th><th>Unit · الوحدة</th><th>Qty · الكمية</th><th>Price / piece · سعر القطعة (قابل للتعديل)</th><th>Total · الإجمالي</th><th></th></tr></thead><tbody>${lines}</tbody></table>
       <button class="btn sm" type="button" data-bp-addline style="margin-top:10px">+ Add product · إضافة منتج</button>
       <div style="margin-inline-start:auto;max-width:360px;margin-top:18px;display:grid;gap:8px">
-        <div style="display:flex;justify-content:space-between"><span>Subtotal · المجموع</span><b class="price">${money(t.sub)}</b></div>
+        <div style="display:flex;justify-content:space-between"><span>Subtotal · المجموع</span><b class="price" data-bp-sub>${money(t.sub)}</b></div>
         <label style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Discount % · خصم</span><input data-bp-d="disc" type="number" min="0" max="100" value="${d.disc}" style="width:90px"></label>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><label style="display:flex;align-items:center;gap:6px"><input data-bp-d="vatOn" type="checkbox" ${d.vat > 0 ? 'checked' : ''}> VAT · ضريبة %</label><input data-bp-d="vat" type="number" min="0" max="100" value="${d.vat}" style="width:90px" ${d.vat > 0 ? '' : 'disabled'}></div>
-        <div style="display:flex;justify-content:space-between;font-size:18px"><b>Total · الإجمالي</b><b class="price">${money(t.total)} EGP</b></div>
+        <div style="display:flex;justify-content:space-between;font-size:18px"><b>Total · الإجمالي</b><b class="price"><span data-bp-total>${money(t.total)}</span> EGP</b></div>
         <label style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Paid now · المدفوع الآن</span><input data-bp-d="paid" type="number" min="0" value="${d.paid}" style="width:130px"></label>
-        <div style="display:flex;justify-content:space-between"><b>Remaining · المتبقي</b><b class="price" style="color:var(--danger)">${money(Math.max(0, t.total - d.paid))}</b></div>
+        <div style="display:flex;justify-content:space-between"><b>Remaining · المتبقي</b><b class="price" style="color:var(--danger)" data-bp-rem>${money(Math.max(0, t.total - d.paid))}</b></div>
       </div></div>`;
   }
   function invoiceDetail() {
@@ -225,7 +225,7 @@
       else if (k === 'date') d.date = t.value;
       else d[k] = +t.value || 0;
       if (t.type === 'checkbox' || t.tagName === 'SELECT') return paint();
-      return paintKeepFocus(t);
+      return liveTotals();
     }
     if (t.dataset.bpLine !== undefined) {
       const l = bp.invDraft.lines[+t.dataset.bpLine], f = t.dataset.f;
@@ -233,13 +233,13 @@
       else if (f === 'unit') l.unit = t.value;
       else l[f] = +t.value || 0;
       if (t.tagName === 'SELECT') return paint();
-      paintKeepFocus(t);
+      liveTotals();
     }
   }, true);
-  function paintKeepFocus(el) {
-    const sel = '[data-bp-d="' + (el.dataset.bpD || '') + '"]', ln = el.dataset.bpLine, f = el.dataset.f, pos = el.selectionStart;
-    paint();
-    const n = ln !== undefined ? document.querySelector(`[data-bp-line="${ln}"][data-f="${f}"]`) : document.querySelector(sel);
-    if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) { /* number inputs */ } }
+  // Update numbers in place while typing so the input keeps focus and caret.
+  function liveTotals() {
+    const d = bp.invDraft, t = invTotals(d), set = (sel, v) => { const n = document.querySelector(sel); if (n) n.textContent = v; };
+    d.lines.forEach((l, k) => set(`[data-bp-lt="${k}"]`, money(lineTotal(l))));
+    set('[data-bp-sub]', money(t.sub)); set('[data-bp-total]', money(t.total)); set('[data-bp-rem]', money(Math.max(0, t.total - d.paid)));
   }
 })();
