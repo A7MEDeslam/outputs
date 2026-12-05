@@ -140,6 +140,20 @@
         <div style="display:flex;justify-content:space-between"><b>Remaining · المتبقي</b><b class="price" style="color:var(--danger)" data-bp-rem>${money(Math.max(0, t.total - d.paid))}</b></div>
       </div></div>`;
   }
+  // Payment timeline: invoice issued -> each payment (dated) -> fully paid, with the running balance.
+  function timeline(x, t) {
+    const days = d => Math.max(0, Math.round((new Date(d) - new Date(x.date)) / 864e5));
+    let left = t.total;
+    const ev = [{ d: x.date, title: 'Invoice issued · صدرت الفاتورة', amt: money(t.total) + ' EGP', left, c: 'var(--muted)' }];
+    x.pays.slice().sort((p, q) => p.d.localeCompare(q.d)).forEach((y, k) => { left -= y.a; ev.push({ d: y.d, title: `Payment ${k + 1} · دفعة ${k + 1}`, amt: '+ ' + money(y.a) + ' EGP', left, c: 'var(--green)' }); });
+    if (left <= 0.5 && x.pays.length) ev.push({ d: ev[ev.length - 1].d, title: 'Fully paid · اتسددت بالكامل ✓', amt: '', left: 0, c: 'var(--green)' });
+    const items = ev.map(e => `<div style="display:flex;gap:14px;position:relative;padding-bottom:18px">
+      <div style="display:flex;flex-direction:column;align-items:center"><span style="width:14px;height:14px;border-radius:50%;background:${e.c};flex:none"></span><span style="flex:1;width:2px;background:var(--line)"></span></div>
+      <div style="flex:1;margin-top:-3px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b>${e.title}</b><b class="price" style="color:${e.c === 'var(--green)' ? 'var(--green)' : 'var(--ink)'}">${e.amt}</b></div>
+      <div style="color:var(--muted);font-size:13px">${e.d} · ${days(e.d) ? 'after ' + days(e.d) + ' days · بعد ' + days(e.d) + ' يوم' : 'day 0 · يوم الفاتورة'}${e.amt && e.left > 0.5 ? ` · Remaining · المتبقي <b>${money(e.left)}</b>` : ''}</div></div></div>`).join('');
+    return `<div class="card bp-noprint" style="max-width:860px;margin:18px auto 0;padding:18px 22px"><div class="section-head"><h3>Timeline · الخط الزمني</h3><span>every payment with its date · كل دفعة وتاريخها</span></div>${items}${left > 0.5 ? `<div style="color:var(--danger);font-weight:600">Still due · لسه مستحق: ${money(left)} EGP</div>` : ''}</div>`;
+  }
+
   function invoiceDetail() {
     const x = bp.invoices.find(i => i.id === bp.inv), c = bp.customers[x.c], t = invTotals(x), st = invStatus(x), rem = invRem(x);
     const stColor = st[1] === 'green' ? '#117a42' : st[1] === 'warn' ? '#b42318' : '#a15c00';
@@ -183,7 +197,8 @@
             ${row('<b>Total · الإجمالي</b>', '<b>' + money(t.total) + ' EGP</b>', 'border-top:2px solid #1d2528;margin-top:6px;padding-top:10px;font-size:18px')}</div>
         </div>
         <div style="margin-top:34px;padding-top:12px;border-top:1px solid #dfe5e3;text-align:center;color:#5b676a;font-size:12.5px">Thank you for your business · شكراً لتعاملكم معنا</div>
-      </div>`;
+      </div>
+      ${timeline(x, t)}`;
   }
 
   // ---------- Inventory ----------
